@@ -192,6 +192,12 @@ async function testUxInBrowser() {
     await waitFor('Boolean(document.querySelector("[data-action=next-phase]")) && document.querySelector(".mat-phase-owner")?.textContent.includes("Turno 5")', 'La IA acaba Recuperación y da paso al turno siguiente.');
     assert.deepEqual(await evaluate('window.resumedPhases'), ['recuperacion', 'final', 'inicio']);
 
+    await loadSavedMatch(makeAISnapshot('recuperacion'));
+    await evaluate(`${resumeButton}.click(); document.getElementById('leave-match').click(); true`);
+    await waitFor('document.querySelector(".mat-phase-step.current")?.dataset.phase === "final"', 'La IA llega a Final con el diálogo de salida abierto');
+    await evaluate('document.querySelector("[data-option=\'0\']").click(); true');
+    await waitFor('Boolean(document.querySelector("[data-action=next-phase]")) && document.querySelector(".mat-phase-owner")?.textContent.includes("Turno 5")', 'Continuar duelo reactiva el avance desde Final');
+
     const battle = makeAISnapshot('batalla');
     const [human, ai] = battle.players;
     const [attacker] = ai.team;
@@ -207,6 +213,22 @@ async function testUxInBrowser() {
       type: 'attack', attackerSide: 1, attackerId: attacker.id,
       defenderSide: 0, defenderId: defender.id, phasedDefense: []
     };
+    const nurenBattle = structuredClone(battle);
+    nurenBattle.response = null;
+    nurenBattle.players[0].deckId = 'drkonic';
+    Object.assign(nurenBattle.players[0].team[0], {id:'nuren', int:8});
+    for (const resonant of nurenBattle.players[1].team) {
+      Object.assign(resonant, {attackCount:0, attacked:false});
+    }
+    nurenBattle.players[1].attacksDeclared = 0;
+    await loadSavedMatch(nurenBattle);
+    await evaluate(`${resumeButton}.click(); true`);
+    await waitFor('Boolean(document.querySelector("[data-option=\'1\']")) && document.body.innerText.includes("Nuren: ¿aplicar Escarcha al atacante?")', 'La IA espera la decisión de Nuren');
+    await wait(4100);
+    assert.equal(await evaluate('document.querySelector(".mat-phase-step.current")?.dataset.phase'), 'batalla');
+    await evaluate('document.querySelector("[data-option=\'0\']").click(); true');
+    await waitFor('Boolean(document.querySelector("[data-action=resolve-response]"))', 'Tras decidir sobre Nuren, aparece la respuesta al ataque');
+
     await loadSavedMatch(battle);
     const passResponse = 'document.querySelector("[data-action=resolve-response]")';
     await evaluate(`${resumeButton}.click(); true`);

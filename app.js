@@ -3277,7 +3277,7 @@
     ask('¿Salir de la partida?',[
       {label:'Continuar duelo',detail:'Volver al tablero sin perder el progreso.'},
       {label:'Abandonar partida',detail:'Se perderá la partida actual y volverás a la selección de facción.'}
-    ],i=>{if(i===1)leave();});
+    ],i=>{if(i===1)leave();else render();});
   });
   window.addEventListener('resize',()=>{
     globalThis.AethelgateCardMotion?.layoutDeckVolumes($app.querySelector('.mat-board'));

@@ -116,9 +116,34 @@ async function checkDrkonicBattleArtifacts() {
   }
 }
 
+async function checkHeavySwordAwaitsCombat() {
+  const sword = { uid:'sword', cardId:'espada-pesada' };
+  const attacker = makeResonant('attacker', [sword]);
+  const defender = { ...makeResonant('defender'), desfase:true, int:8 };
+  const player = { isAI:true, team:[attacker], discard:[{uid:'fuel',cardId:'top'}], removed:[], deck:[], attacksDeclared:0 };
+  const opponent = { isAI:false, team:[defender] };
+  const state = { screen:'game', turnNumber:2, players:[player,opponent] };
+  let pass;
+  const combat = createCombat({
+    ...context, state, atkNow: r => r.template.atk + r.atkCombat, defNow: r => r.template.def,
+    findAITarget: () => defender,
+    setResponseResolver: callback => { pass = callback; }
+  });
+  let attackComplete = false;
+  const attack = combat.declareAttacker(player, attacker).then(() => { attackComplete = true; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sword.used, true);
+  assert.equal(typeof pass, 'function');
+  assert.equal(attackComplete, false, 'La IA espera el combate después de activar Espada Pesada');
+  pass();
+  await attack;
+  assert.equal(attackComplete, true);
+}
+
 (async () => {
   await checkVisorGuanteletesOrder();
   await checkRedirectClearsFormerDefender();
   await checkDrkonicBattleArtifacts();
+  await checkHeavySwordAwaitsCombat();
   console.log('Combate verificado: Visor Térmico muestra y mueve la carta correcta tras Guanteletes; la redirección limpia los bonos del defensor anterior y transfiere la penalización de Nyra.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
