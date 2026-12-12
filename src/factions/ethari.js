@@ -234,7 +234,9 @@
       if(!targetedArtifactAlly)return false;
       if(!rival.isAI){
         if(!rival.hand.some(c=>c.cardId==='interferencia'))return false;
-        return waitForProtocolResponse({type:'protocol',opponent:rival,cardId:t.id,targetedArtifactAlly,cancelled:false});
+        const stopped=await waitForProtocolResponse({type:'protocol',opponent:rival,cardId:t.id,targetedArtifactAlly,cancelled:false});
+        if(stopped)await chain.presentCounter(t.id,false);
+        return stopped;
       }
       const ai=rival;
       const card=ai.hand.find(c=>c.cardId==='interferencia'),r=alive(ai).find(r=>!r.channel&&!r.silenced&&p!==ai&&ai.reserve.length>=costAction(ai,r,2));
@@ -257,6 +259,7 @@
         ctx.addLog('La IA responde con Interferencia Direccional. Puedes usar Contrafase si el canalizador tiene Desfase.','important');
         cancelled=await waitForProtocolResponse(pending);
       }
+      await chain.presentCounter(t.id,cancelled);
       r.channel=null;ai.discard.push(card);await wait();return !cancelled;
     }
     async function play(p,card,r){
@@ -277,7 +280,11 @@
           ctx.removeFromHand(p,card);r.channel={...card};
         });
         if(!paid)return;
+        const attack=match.response?.type==='attack'?match.response:null;
+        const before=attack?.links?.length||0;
         const cancelled=t.id==='contrafase'?false:await counter(p,t,plan);
+        if(S()!==match||match.screen!=='game')return;
+        if(attack&&(attack.links?.length||0)===before)chain.recordResponse(t.id,cancelled);
         if(!cancelled)await resolve(p,r,t,plan);
         if(match.screen!=='game')return;
         r.channel=null;p.discard.push(card);

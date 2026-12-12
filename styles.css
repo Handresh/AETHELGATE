@@ -3519,3 +3519,102 @@ body.in-match main {
     transform: none;
   }
 }
+
+/* Cadena LIFO */
+.lifo-scene {
+  --light: #70faff;
+  position: fixed; inset: 0; z-index: 5000; overflow: hidden; isolation: isolate;
+  background: radial-gradient(ellipse, #172454dc, #04091bed 70%, #020613f5);
+  animation: lifo-enter .22s ease-out both;
+}
+.lifo-remote { pointer-events: none; background: radial-gradient(ellipse, #111f46f7 15%, #060d23ca 49%, transparent 78%); }
+.lifo-stage {
+  position: relative; display: grid; justify-items: center; align-content: center;
+  width: 100%; height: 100%; gap: 10dvh; text-align: center;
+  color: var(--light); isolation: isolate;
+}
+.lifo-break { --light: #ff6688; }
+.lifo-finale { --light: #ffd380; animation: lifo-fade .66s ease-in both; }
+.lifo-remote .lifo-finale { animation-duration: .44s; }
+.lifo-seal {
+  position: absolute; z-index: -1; align-self: center; width: 83dvh; aspect-ratio: 1;
+  opacity: .52; border-radius: 50%; border: 1px solid currentColor;
+  background: repeating-conic-gradient(currentColor 0deg .4deg, transparent .5deg 5deg);
+  mask-image: radial-gradient(closest-side, transparent 64%, black 64.5% 65%, transparent 65.5% 85%, black 86% 92%, transparent 93% 98%, black 99%);
+  animation: lifo-spin 14s linear infinite;
+}
+.lifo-seal::before,.lifo-seal::after { content:""; position:absolute; inset:7%; border-radius:50%; border:3px solid; }
+.lifo-seal::after { inset:16%; border:1px dashed; }
+.lifo-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -2; opacity: .24;
+  background: radial-gradient(ellipse closest-side, currentColor, transparent);
+}
+.lifo-stage::after {
+  content: ""; position: absolute; align-self: center; z-index: -1;
+  width: 100%; height: 2px; background: linear-gradient(90deg, transparent,currentColor 35% 65%,transparent);
+  box-shadow: 0 0 14px currentColor;
+}
+.lifo-finale::before { animation: lifo-nova .48s both; }
+.lifo-title, .lifo-result {
+  display: flex; align-items: center; justify-content: center; gap: 1em;
+  text-transform: uppercase; letter-spacing: .25em; font-weight: 900;
+  text-shadow: 0 0 18px currentColor;
+}
+.lifo-title { font-size: clamp(17px,min(5.6dvh,5vw),50px); line-height: 1; }
+.lifo-title::before,.lifo-title::after {
+  content: ""; width: .46em; height: .46em; transform: rotate(45deg);
+  background: currentColor; border: 2px solid #131c37; outline: 1px solid currentColor;
+  box-shadow: 0 0 14px currentColor;
+}
+.lifo-caption { width: 95%; display: grid; gap: 1dvh; line-height: 1.1; }
+.lifo-result { font-size: clamp(10px,2.2dvh,19px); }
+.lifo-name { font-size: clamp(14px,3.8dvh,35px); color: white; text-shadow: 0 2px 6px #000; }
+.lifo-row {
+  position: relative; display: flex; width: 86vw; justify-content: center; align-items: center;
+  height: 39dvh; gap: min(3vw,5dvh); perspective: 950px;
+}
+.lifo-link {
+  position: relative; width: min(28dvh,220px); min-width: 0; aspect-ratio: 5/7;
+  border-radius: 6%; background: #071328; box-shadow: 0 0 0 1px #baf9ff, 0 0 20px #35dfff77;
+  transition: transform .19s ease-out, opacity .2s;
+  animation: lifo-deal .26s ease-out backwards;
+}
+.lifo-art { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; opacity: .58; }
+.lifo-number {
+  position: absolute; inset: -1.6dvh auto auto 50%; transform: translateX(-50%);
+  padding: .18em .8em; font: 900 clamp(11px,2.5dvh,22px)/1.1 monospace; letter-spacing: .1em;
+  border: 1px solid currentColor; border-radius: 2em; background: #071327;
+}
+.lifo-active {
+  z-index: 2; transform: scale(1.17) translateY(-1dvh);
+  box-shadow: 0 0 0 2px white, 0 0 12px 3px currentColor, 0 0 48px currentColor;
+}
+.lifo-active .lifo-art, .lifo-finale .lifo-art { opacity: 1; }
+.lifo-active::before {
+  content: ""; position: absolute; inset: -9%; border: 2px solid currentColor; border-radius: 8%;
+  animation: lifo-nova .4s both;
+}
+.lifo-done { opacity: .62; transform: scale(.9); }
+.lifo-void:is(.lifo-active,.lifo-done), .lifo-finale .lifo-void { color: #ff587d; }
+.lifo-void:is(.lifo-active,.lifo-done)::after, .lifo-finale .lifo-void::after {
+  content: ""; position: absolute; top: 50%; left: -13%; width: 126%; height: 3px;
+  transform: rotate(-48deg); background: white; box-shadow: 0 0 4px 2px currentColor, 0 0 14px 6px currentColor;
+}
+.lifo-finale .lifo-link { transform: none; opacity: 1; box-shadow: 0 0 18px currentColor; }
+.lifo-sparks { position: absolute; top: 50%; }
+.lifo-sparks i {
+  position: absolute; width: 4dvh; height: 2px; background: linear-gradient(90deg,transparent,white);
+  box-shadow: 0 0 6px currentColor; animation: lifo-ray .46s ease-out both;
+}
+@keyframes lifo-enter { from { opacity: 0; } }
+@keyframes lifo-deal { from { transform: translateY(12dvh) rotateY(78deg) scale(.65); opacity: 0; } }
+@keyframes lifo-spin { to { transform: rotate(360deg); } }
+@keyframes lifo-ray {
+  from { transform: rotate(var(--ray)) translateX(7dvh); }
+  to { transform: rotate(var(--ray)) translateX(var(--reach)) scaleX(.2); opacity: 0; }
+}
+@keyframes lifo-nova { from { transform: scale(.75); opacity: .65; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes lifo-fade { 0%,65% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lifo-scene, .lifo-scene *, .lifo-stage::before { animation: none !important; transition: none !important; }
+}

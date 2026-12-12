@@ -355,7 +355,15 @@
     const resolver=responseResolver;
     if(pending.type==='attack'){
       match.effectSequence=1;
-      try{await resolveCombat(pending.attacker.resonant,pending.defender.resonant);}
+      try{
+        if(pending.links?.length){
+          await presentChain([...pending.links].reverse().concat({
+            type:'attack',cardId:pending.attacker.resonant.template.id,cancelled:pending.cancelled
+          }));
+          if(state!==match||match.response!==pending||match.screen!=='game')return;
+        }
+        await resolveCombat(pending.attacker.resonant,pending.defender.resonant);
+      }
       finally{match.effectSequence=0;if(state===match)render();}
       if(state!==match)return;
       if(state.battleCancelledTurn===state.turnNumber&&state.phase==='batalla'&&!state.players[state.activeIndex]?.isAI){
@@ -655,7 +663,11 @@
   const totalArtifacts = p => alive(p).reduce((n,r)=>n+r.artifacts.length,0);
   const availableEther = p => p.reserve.length;
   const playAudio = cue => globalThis.AethelgateAudio?.play(cue);
-  const chain = globalThis.Aethelgate.createChain({state:()=>state,checkVictory,render,scheduleResponsePass,addLog,reportCancelledProtocol});
+  async function presentChain(links,remote=false){
+    try { await globalThis.Aethelgate.playChain?.(links,{remote}); }
+    catch(error){console.warn('Animación de cadena omitida',error);}
+  }
+  const chain = globalThis.Aethelgate.createChain({state:()=>state,checkVictory,render,scheduleResponsePass,addLog,reportCancelledProtocol,presentChain});
   const ethari = globalThis.Aethelgate.createEthari({state:()=>state,chain,cardTemplate,resTemplate,alive,atkNow,defNow,pay,addLog,ask,chooseResonant,chooseDeckBottomOrder,render,removeFromHand,shuffleDeck,drawOrLose,payThenPlay,scheduleResponsePass,redirectAttack:(...args)=>combat.redirectAttack(...args),showResonantAbility,showArtifactAbility,showBannerAbility,activatePaidArtifact,reportCancelledProtocol,playAudio,onHeal:(r,amount)=>restoreIntegrity(r,amount)});
   const effectiveCost = (p,proto,r=null,plan={}) => proto.faction==='Ethari'&&proto.kind==='protocol'?ethari.cost(p,proto,r,plan):Math.max(proto.cost===0?0:1,proto.cost-((proto.id==='actualizacion'||proto.id==='restauracion')&&totalArtifacts(p)>=2?1:0))+(proto.kind==='protocol'?(r?ethari.tax(r):Math.min(...alive(p).filter(x=>!x.channel).map(x=>ethari.tax(x)),1)):0);
   const combat = globalThis.Aethelgate.createCombat({state:()=>state,BANNER,cardTemplate,combatRef,ethari,alive,atkNow,defNow,availableEther,addCombatFX,playAudio,render,addLog,ask,chooseResonant,findAITarget:(...args)=>ai.findAITarget(...args),aiDefense:(...args)=>ai.aiDefense(...args),showResonantAbility,showArtifactAbility,showBannerAbility,payThenPlay,animateAttack,applyDamage,offerLethalInterception:(...args)=>offerLethalInterception(...args),checkVictory,setResponseResolver:fn=>{responseResolver=fn;}});
@@ -1310,7 +1322,11 @@
     }
     return actual;
   }
-  function finishProtocol(p,card){for(const r of p.team)if(r.channel?.uid===card.uid)r.channel=null;moveToDiscard(p,card);render();}
+  function finishProtocol(p,card){
+    chain.recordResponse(card.cardId);
+    for(const r of p.team)if(r.channel?.uid===card.uid)r.channel=null;
+    moveToDiscard(p,card);render();
+  }
   function useDefenseProtocol(p,card){
     const res=state.response?.defender.resonant;if(!res){addLog('No hay un ataque al que responder.');return;}
     const t=cardTemplate(card.cardId);
@@ -1376,11 +1392,13 @@
   }
   function showResonantAbility(p,r,{triggered=false}={}){
     if(r.dead&&!triggered)return Promise.resolve(false);
+    if(!triggered)chain.recordResponse(r.template.id);
     const slot=resonantSlotSelector(state.players.indexOf(p),r.template.id);
     return showCardAbility(p,r.template,`${slot} > .mat-face:first-child`,slot);
   }
   function showArtifactAbility(p,r,a){
     if(r.dead||!r.artifacts.includes(a))return Promise.resolve(false);
+    if(['escudo-cinetico','propulsor'].includes(a.cardId))chain.recordResponse(a.cardId);
     const side=state.players.indexOf(p);
     const face=`.mat-artifacts > .mat-face[data-side="${side}"][data-res-id="${CSS.escape(r.template.id)}"][data-artifact-uid="${CSS.escape(String(a.uid))}"]`;
     return showCardAbility(p,cardTemplate(a.cardId),face);
@@ -3475,6 +3493,7 @@
       else clearPvpTimer();
       render();
       applyPvpPrompt(msg.prompt||null);
+      if(msg.resolvedChain && !msg.prompt && state.screen==='game')presentChain(msg.resolvedChain,true);
     });
     pvpClient.onError(err=>{
       pvpState.busy=false;

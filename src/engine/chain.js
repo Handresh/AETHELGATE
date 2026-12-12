@@ -216,7 +216,26 @@
       return true;
     }
 
+    function recordResponse(cardId, cancelled = false) {
+      const attack = S()?.response;
+      if (attack?.type !== 'attack' || attack.resolving) return;
+      (attack.links ||= []).push({ cardId, cancelled });
+    }
+
+    async function presentCounter(cardId, countered) {
+      const links = [
+        { cardId: 'interferencia', cancelled: countered },
+        { cardId, cancelled: !countered }
+      ];
+      if (countered) links.unshift({ cardId: 'contrafase' });
+      if (S()?.response?.type === 'attack') {
+        for (const link of links.reverse()) recordResponse(link.cardId, !!link.cancelled);
+      } else await ctx.presentChain?.(links);
+    }
+
     return {
+      recordResponse,
+      presentCounter,
       push,
       pass,
       resolveAll,

@@ -69,6 +69,7 @@
           preventRemaining: response.preventRemaining || 0,
           cancelled: Boolean(response.cancelled),
           nyraPenalty: Boolean(response.nyraPenalty),
+          links: response.links,
           phasedDefense
         };
       }
@@ -271,6 +272,7 @@
             preventRemaining: sr.preventRemaining || 0,
             cancelled: Boolean(sr.cancelled),
             nyraPenalty: Boolean(sr.nyraPenalty),
+            links: Array.isArray(sr.links) ? sr.links.filter(link => typeof link?.cardId === 'string') : [],
             ...(phasedDefense.size ? { phasedDefense } : {})
           };
         }
