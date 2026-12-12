@@ -1016,6 +1016,16 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 
 /* Tablero de duelo con dos filas por lado. */
 .mat-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 460px); gap: 12px; height: 100%; min-height: 0; }
+.mat-side-panel {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: 6px;
+  container-type: inline-size;
+}
 .mat-stage { position: relative; z-index: 1; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: visible; container-type: inline-size; }
 .mat-board {
   position: relative;
@@ -1057,13 +1067,8 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-slot { position: absolute; z-index: 1; }
 .mat-phase-bar {
   --phase-accent: #79e4ff;
-  position: absolute;
-  z-index: 5;
-  inset-inline: 17%;
-  top: 50%;
-  transform: translateY(-50%);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: clamp(3px, .65cqw, 9px);
   min-height: clamp(32px, 6.2cqw, 66px);
@@ -1076,7 +1081,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   color: #d5e3ed;
 }
 .mat-phase-bar.opponent-phase { --phase-accent: #ff9b9e; }
-.mat-phase-bar.mat-phase-actionable { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mat-phase-bar.mat-phase-actionable { grid-template-columns: minmax(0, 1fr) auto; }
 .mat-phase-owner {
   display: flex;
   flex-direction: column;
@@ -1086,7 +1091,9 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   font-size: clamp(7px, 1.05cqw, 12px);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
-  white-space: nowrap;
+  min-width: 0;
+  grid-row: 1;
+  overflow-wrap: anywhere;
 }
 .mat-phase-owner strong {
   color: var(--phase-accent);
@@ -1094,6 +1101,8 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 }
 .mat-phase-track {
   display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(2px, .48cqw, 6px);
   margin: 0;
@@ -1128,6 +1137,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 }
 .mat-phase-step.skipped { border-style: dashed; background: #101c27; color: #7f98a8; }
 .mat-phase-bar .mat-phase-next {
+  grid-row: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1136,7 +1146,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   border-color: var(--phase-accent);
   background: #102331;
   color: var(--phase-accent);
-  font-size: clamp(8px, 1.35cqw, 15px);
+  font-size: clamp(11px, 3.5cqw, 15px);
   white-space: nowrap;
 }
 .mat-phase-bar .mat-phase-next:hover { background: var(--phase-accent); color: #05141e; }
@@ -1618,14 +1628,19 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   .mat-detail .mat-live-stats { gap: 3px; }
   .mat-detail .mat-live-stats span { padding: 4px; font-size: 10px; }
   .mat-detail .mat-effect { font-size: 12px; }
-  .mat-phase-bar { min-height: 25px; inset-inline: 15%; }
+  .mat-phase-bar { min-height: 25px; }
   .mat-phase-bar .mat-phase-next { padding: 1px 4px; }
   .mat-stage .mat-turn-toast { top: -28px; padding: 3px 7px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .mat-layout { grid-template-columns: minmax(0, 1fr) clamp(148px, 26vw, 228px); grid-template-rows: minmax(0, 1fr); }
-  .mat-board { width: min(90%, calc((100dvh - 12px) * 1.04)); }
+  .mat-layout { grid-template-columns: minmax(0, 1fr) clamp(144px, 23vw, 210px); grid-template-rows: minmax(0, 1fr); }
+  .mat-board { width: min(91%, calc((100dvh - 12px) * 1.25)); transform: perspective(max(500px, 165cqw)) rotateX(25deg); }
   .mat-sidebar-card { max-height: 44dvh; }
+  .mat-phase-bar { gap: 3px; padding: 4px; }
+  .mat-phase-owner strong { font-size: 12px; }
+  .mat-phase-step { min-height: 24px; }
+  .mat-phase-bar .mat-phase-next { min-height: 36px; }
+  .mat-audio-controls .mat-icon-toggle { width: 28px; height: 28px; }
 }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
   body:has(.turn-order-panel, .mulligan-panel) :is(.topbar, footer) { display: none; }
@@ -2951,7 +2966,7 @@ body.in-victory .defeat-match-log .log { border-color: #17426d; background: #061
   --slot-empty-line: #b28cff9c;
   --slot-glow: #8f5cff52;
 }
-.mat-board[data-player-faction="ethari"] .mat-phase-bar.player-phase {
+.mat-layout[data-player-faction="ethari"] .mat-phase-bar.player-phase {
   --phase-accent: #c7a1ff;
 }
 .mat-board[data-opponent-faction="humanos"] {
@@ -3228,6 +3243,9 @@ body.in-match main {
   padding-left: max(12px, env(safe-area-inset-left));
   padding-right: max(12px, env(safe-area-inset-right));
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  body.in-match main { padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right)); }
+}
 .mat-phase-bar {
   border-color: #c4a578;
   border-inline-start-color: var(--phase-accent);
@@ -3267,7 +3285,7 @@ body.in-match main {
 @media (max-height: 500px) and (orientation: landscape) {
   .match-exit-control { padding: 5px 7px; font-size: 9px; top: 5px; left: 5px; }
 }
-.mat-phase-owner span { font-size: clamp(6.5px, 1.05cqw, 11.5px); }
+.mat-phase-owner span { font-size: clamp(10px, 3cqw, 13px); }
 .mat-phase-name {
   font-style: normal;
   font-weight: 700;

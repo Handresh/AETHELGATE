@@ -2920,7 +2920,6 @@
       pieces+=alignedZone(STORAGE_X[visualSide],STORAGE_ROWS[visualSide].discard,owner.discard,'DESCARTE','discard',width,height)
         +alignedZone(STORAGE_X[visualSide],STORAGE_ROWS[visualSide].removed,owner.removed,'REMOCIÓN','removed',width,height);
     }
-    pieces+=renderPhaseBar(active);
     const isPvpAttackResponder=isPvpMatch()&&state.response?.type==='attack'&&hasPvpResponsePriority();
     const responsePanel=state.response&&!state.responseChoicePending&&!state.cardSequence&&!state.effectSequence&&!resonantSelection&&$modal.hidden&&
       (isPvpAttackResponder||responses.hand.length||responses.discard.length||responses.abilities.length)
@@ -2986,17 +2985,20 @@
     const turnFX=[...combatFX].reverse().find(f=>f.kind==='turn'&&f.end>Date.now());
     const turnToast=turnFX?`<div class="mat-turn-toast ${turnFX.side===vi?'is-player':'is-rival'}" style="animation-delay:${turnFX.start-Date.now()}ms" role="status"><span>TURNO ${turnFX.turn}</span><strong>${turnFX.side===vi?'TU TURNO':'TURNO RIVAL'}</strong></div>`:'';
     const shaking=combatFX.some(f=>f.kind==='shake'&&f.end>Date.now())&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    $app.innerHTML=`<div class="mat-layout">
+    $app.innerHTML=`<div class="mat-layout" data-player-faction="${escapeHtml(p.deckId||'')}">
       <div class="mat-stage${shaking?' is-shaking':''}">
         <div class="mat-board" data-player-faction="${escapeHtml(p.deckId||'')}" data-opponent-faction="${escapeHtml(ai.deckId||'')}" aria-label="Campo de batalla AETHELGATE">${pieces}</div>
         ${turnToast}${responsePanel}<div class="mat-player-hand">${playerHand}</div>
         <img class="mat-hand-zoom" alt="" aria-hidden="true">${handMenu}
       </div>
-      <aside class="mat-console" aria-label="Panel de partida">
-        ${renderMatchResources(p)}
-        <section id="mat-detail" class="mat-console-section mat-detail">${detail||'<p class="small-note">Selecciona una carta del tablero para ver sus acciones.</p>'}</section>
-        <details class="mat-history"><summary>Registro de duelo</summary><div>${renderLog()}</div></details>
-      </aside>
+      <div class="mat-side-panel">
+        ${renderPhaseBar(active)}
+        <aside class="mat-console" aria-label="Panel de partida">
+          ${renderMatchResources(p)}
+          <section id="mat-detail" class="mat-console-section mat-detail">${detail||'<p class="small-note">Selecciona una carta del tablero para ver sus acciones.</p>'}</section>
+          <details class="mat-history"><summary>Registro de duelo</summary><div>${renderLog()}</div></details>
+        </aside>
+      </div>
     </div>`;
     if(previousPile){
       const list=$app.querySelector('.mat-discard-cards');
