@@ -30,7 +30,14 @@
       const name = (cardTemplate(cardId) || resTemplate(cardId))?.name || 'Acción';
       const image = element(card, 'img', 'lifo-art');
       image.alt = name;
-      if (cardImage(cardId)) image.src = cardImage(cardId);
+      // Keep the seal visible until the full illustration has decoded on a cold cache.
+      if (cardImage(cardId)) {
+        image.src = cardImage(cardId);
+        const reveal = () => card.classList.add('lifo-ready');
+        if (image.decode) image.decode().then(reveal, () => {});
+        else if (image.complete && image.naturalWidth) reveal();
+        else image.onload = reveal;
+      }
       element(card, 'span', 'lifo-number', String(links.length - i).padStart(2, '0'));
       return { card, cancelled, name: type === 'attack' ? 'Ataque · ' + name : name };
     });
