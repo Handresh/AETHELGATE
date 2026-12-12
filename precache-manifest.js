@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "249cb17767d6bdea";
+self.AETHELGATE_VERSION = "82c5727e86374a5c";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -14,7 +14,13 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/artifacts/visor.webp",
   "./assets/cards/card-back.webp",
   "./assets/cards/doctrina-asalto.webp",
+  "./assets/cards/drkonic/artifacts/espada-de-drkonia.webp",
   "./assets/cards/drkonic/artifacts/garras-de-veyrath.webp",
+  "./assets/cards/drkonic/artifacts/gran-martillo-de-guerra.webp",
+  "./assets/cards/drkonic/artifacts/grimorio-de-los-secretos.webp",
+  "./assets/cards/drkonic/artifacts/hombreras-de-adamantita.webp",
+  "./assets/cards/drkonic/artifacts/lanza-llameante.webp",
+  "./assets/cards/drkonic/artifacts/manto-de-proteccion.webp",
   "./assets/cards/drkonic/artifacts/nucleo-de-sobrecarga.webp",
   "./assets/cards/drkonic/protocols/barrera-de-escarcha.webp",
   "./assets/cards/drkonic/protocols/cicatrices-de-guerra.webp",

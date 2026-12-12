@@ -54,7 +54,13 @@
 
   const DRKONIC_ARTIFACTS = [
     {id:'garras-de-veyrath',name:'Garras de Veyrath',faction:'Drkónic',cost:2,atk:1,def:0,copies:3,text:'Si el turno anterior el Resonante vinculado recibió daño por batalla, por efecto o habilidad de una carta, el Resonante vinculado obtiene +2 ATK hasta el final de su primer combate.'},
-    {id:'nucleo-de-sobrecarga',name:'Núcleo de Sobrecarga',faction:'Drkónic',cost:2,atk:0,def:1,copies:3,text:'Una vez por turno puedes hacer que el Resonante vinculado obtenga -1 INT para que obtenga +2 ATK hasta el final del turno.'}
+    {id:'nucleo-de-sobrecarga',name:'Núcleo de Sobrecarga',faction:'Drkónic',cost:2,atk:0,def:1,copies:3,text:'Una vez por turno puedes hacer que el Resonante vinculado obtenga -1 INT para que obtenga +2 ATK hasta el final del turno.'},
+    {id:'grimorio-de-los-secretos',name:'Grimorio de los Secretos',faction:'Drkónic',cost:2,atk:0,def:1,copies:3,text:'En tu fase de Preparación y una vez por turno, puedes pagar 1 Ether para que el Resonante aliado con menor Integridad obtenga +1 INT.'},
+    {id:'lanza-llameante',name:'Lanza Llameante',faction:'Drkónic',cost:2,atk:1,def:1,copies:3,text:'Una vez por turno, si el Resonante vinculado hace daño por batalla a un Resonante oponente, aplica 1 contador de Quemadura. Al final del turno, el Resonante quemado recibe 1 punto de daño directo por cada contador de Quemadura que posea.'},
+    {id:'gran-martillo-de-guerra',name:'Gran Martillo de Guerra',faction:'Drkónic',cost:2,atk:1,def:0,copies:3,text:'Una vez por turno, si el Resonante vinculado hace daño por batalla a un Resonante oponente, aplica Aturdimiento sobre ese Resonante hasta el final del próximo turno. Un Resonante aturdido no puede activar habilidades.'},
+    {id:'espada-de-drkonia',name:'Espada de Drkonia',faction:'Drkónic',cost:2,atk:1,def:0,copies:3,text:'El Resonante vinculado obtiene +2 ATK cada vez que entre en combate con un Resonante oponente de raza Humano o Ethari, hasta el final del combate.'},
+    {id:'manto-de-proteccion',name:'Manto de Protección',faction:'Drkónic',cost:1,atk:0,def:1,copies:3,text:'Al final de cada turno, disipa todos los estados alterados y contadores sobre el Resonante vinculado.'},
+    {id:'hombreras-de-adamantita',name:'Hombreras de Adamantita',faction:'Drkónic',cost:2,atk:1,def:1,copies:3,text:'Mientras el Resonante vinculado tenga 4 puntos de INT o menos, obtiene +1 ATK y +1 DEF.'}
   ];
 
   const PROTOCOLS = [
