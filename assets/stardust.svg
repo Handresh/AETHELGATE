@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 534 391" fill="#b7ebff">
+  <defs>
+    <radialGradient id="halo"><stop stop-color="#d8f9ff"/><stop offset=".18" stop-color="#6eacff" stop-opacity=".5"/><stop offset="1" stop-color="#326bff" stop-opacity="0"/></radialGradient>
+    <g id="spark"><circle r="18" fill="url(#halo)"/><path d="M0-7 1-1 5 0 1 1 0 7-1 1-5 0-1-1Z"/></g>
+    <pattern id="dust" width="178" height="130.333" patternUnits="userSpaceOnUse">
+      <path d="M38 11h1v1h-1zM7 96h1v1h-1zM69 52h1v1h-1zM153 124h1v1h-1zM77 48h1v1h-1zM78 104h1v1h-1zM133 21h1v1h-1zM129 74h1v1h-1z"/>
+      <circle cx="99" cy="29" r="1"/><circle cx="37" cy="82" r=".7"/>
+    </pattern>
+  </defs>
+  <rect width="534" height="391" fill="url(#dust)" opacity=".52"/>
+  <use href="#spark" x="50" y="41"/><use href="#spark" x="469" y="267" opacity=".7"/>
+  <use href="#spark" x="216" y="165" opacity=".44"/>
+  <path d="M50 41 99 29 157 60 216 165 277 159M455 159 469 267 393 342" stroke="#8fcaff" fill="none" opacity=".13"/>
+  <circle cx="157" cy="60" r="1.7"/><circle cx="393" cy="342" r="1.4"/>
+</svg>

@@ -1727,6 +1727,7 @@
     const hiddenRule=reduced?null:hideResonantInSlot(sourceSelector);
     try{
       if(!reduced){
+        playAudio('windup');
         const launchX=start.left+start.width/2-ux*windup;
         const launchY=start.top+start.height/2-uy*windup-14;
         const charge=effect('charge',launchX,launchY);
@@ -2000,7 +2001,10 @@
   function render(){
     globalThis.AethelgateAudio?.setDuelMusic(state.screen==='game');
     const phaseKey=state.screen==='game'?`${state.turnNumber}:${state.activeIndex}:${state.phase}`:null;
-    if(phaseKey&&phaseKey!==state.audioPhase)globalThis.AethelgateAudio?.play('phase');
+    if(phaseKey&&phaseKey!==state.audioPhase){
+      const newTurn=state.audioPhase?.split(':')[0]!==String(state.turnNumber);
+      playAudio(newTurn&&state.activeIndex===viewerIndex()?'turn':'phase');
+    }
     state.audioPhase=phaseKey;
     const local=localPlayer(),remote=remotePlayer();
     if(state.screen==='game'&&remote){
@@ -2181,6 +2185,11 @@
     const statsSummary=progression.getSummary();
     const acc=currentAccount();
     const slots=DECKS.length;
+    const crests={
+      humanos:'M20 4 26 10 20 22 14 10Z M3 8 12 13 18 25 6 16Z M37 8 28 13 22 25 34 16Z M8 21 20 30 32 21 20 37Z',
+      ethari:'M20 1 25 14 20 25 15 14Z M11 6 Q1 22 20 30 Q39 22 29 6 Q47 23 20 36 Q-7 23 11 6Z M1 27 8 31 11 38Z M39 27 32 31 29 38Z',
+      drkonic:'M2 1 15 16 20 9 25 16 38 1 32 21 25 25 20 38 15 25 8 21Z M10 16 15 22 18 22Z M30 16 25 22 22 22Z'
+    };
     const choices=DECKS.map(deck=>{
       const ownDeck=accountOwnsPlayableDeck(deck);
       const canBuild=!ownDeck&&accountCanBuildDeck(deck);
@@ -2189,7 +2198,9 @@
       const badgeLabel=ownDeck?'DISPONIBLE':canBuild?'ARMABLE':deck.ready?'SIN DECK':'PRÓXIMAMENTE';
       const aria=ownDeck?`aria-pressed="${selected}"`:`aria-label="Ver la colección de ${escapeHtml(deck.name)}"`;
       return `<button class="deck-choice${selected?' selected':''}" type="button" data-action="choose-deck" data-id="${deck.id}" ${aria}>
-        <span class="deck-art"><img src="${deck.cover}" alt=""><span class="deck-status-badge ${badgeClass}">${badgeLabel}</span></span>
+        <span class="deck-art"><img src="${deck.cover}" alt=""><span class="deck-status-badge ${badgeClass}">${badgeLabel}</span>
+          <svg class="deck-crest" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${crests[deck.id]||''}"/></svg>
+        </span>
         <span class="deck-choice-heading"><strong>${escapeHtml(deck.name)}</strong><span class="deck-description">${escapeHtml(deck.description||'Próximamente')}</span></span>
         ${deck.lore?`<span class="deck-choice-lore">${escapeHtml(deck.lore)}</span>`:''}
       </button>`;
@@ -2202,7 +2213,7 @@
       : '';
     $app.innerHTML=`<section class="panel setup-panel deck-selection">
       <div class="deck-selection-header">
-        <div class="deck-selection-title"><p class="eyebrow">SELECCIÓN DE FACCIÓN</p><h2>Elige tu Facción</h2></div>
+        <div class="deck-selection-title"><h2>Elige tu facción</h2></div>
         ${packBanner}
         ${statsSummary.played>0&&!isGuestMode()?`<div class="progression-summary-bar" role="region" aria-label="Resumen de progreso">
           <span>Partidas: <strong>${statsSummary.played}</strong> · Victorias: <strong>${statsSummary.wins}</strong> (${statsSummary.winRate}%) · Racha actual: <strong>${statsSummary.currentStreak}</strong></span>
@@ -2711,7 +2722,7 @@
         ${count?`<div class="mat-discard-cards${swipeCardGalleries()?' card-gallery-horizontal':''}" role="region" aria-labelledby="mat-pile-title" tabindex="0">${cards}</div>`:''}
       </div>`;
   }
-  function renderMatchResources(p){
+  function renderAudioControls(){
     const audio=globalThis.AethelgateAudio;
     const svg=(paths)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
     const musicIcon=(muted)=>muted
@@ -2721,20 +2732,51 @@
       ?svg('<path d="M11 5 6 9H2v6h4l5 4V5ZM22 9l-6 6M16 9l6 6"/>')
       :svg('<path d="M11 5 6 9H2v6h4l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>');
     const rulesIcon=svg('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>');
-    const audioControls=`<div class="mat-audio-controls">
+    return `<div class="mat-audio-controls">
       ${audio?`<button class="btn mat-sound-toggle mat-icon-toggle${audio.musicMuted?' is-muted':''}" type="button" data-action="toggle-music" aria-label="Música ${audio.musicMuted?'desactivada':'activada'}" title="Música ${audio.musicMuted?'desactivada':'activada'}" aria-pressed="${!audio.musicMuted}">${musicIcon(audio.musicMuted)}</button>
       <button class="btn mat-sound-toggle mat-icon-toggle${audio.muted?' is-muted':''}" type="button" data-action="toggle-sound" aria-label="Sonido ${audio.muted?'desactivado':'activado'}" title="Sonido ${audio.muted?'desactivado':'activado'}" aria-pressed="${!audio.muted}">${soundIcon(audio.muted)}</button>`:''}
+      ${audio?.levels?`<button class="btn mat-icon-toggle" type="button" data-action="audio-levels" title="Ajustar volumen" aria-label="Ajustar volumen" aria-controls="mat-mixer" aria-expanded="${mixerOpen}">${svg('<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>')}</button>`:''}
       <button class="btn mat-sound-toggle mat-icon-toggle" type="button" data-action="open-rules" aria-label="Reglas rápidas" title="Reglas rápidas">${rulesIcon}</button>
     </div>`;
+  }
+  let mixerOpen=false;
+  function renderMatchResources(p){
+    const volumes=globalThis.AethelgateAudio?.levels;
+    const mixer=volumes?`<div id="mat-mixer" ${mixerOpen?'':'hidden'}>
+      ${['music','effects'].map(channel=>`<label>${channel==='music'?'Música':'Efectos'}
+        <input type="range" min="0" max="100" value="${volumes[channel]}" data-volume="${channel}">
+        <output>${volumes[channel]}%</output></label>`).join('')}
+    </div>`:'';
     const banner=p.banner?`<button class="inspect-link mat-banner-link" data-action="inspect-field" data-card-id="${p.banner.id}">Estandarte: ${escapeHtml(p.banner.name)} ↗</button>`:'<p class="small-note">Sin Estandarte</p>';
     return `<section class="mat-console-section mat-resources" aria-label="Tus recursos">
-      <div class="mat-resources-head"><p class="eyebrow">TUS RECURSOS</p>${audioControls}</div>
+      <div class="mat-resources-head"><p class="eyebrow">TUS RECURSOS</p>${renderAudioControls()}</div>
+      ${mixer}
       <dl class="mat-ether-summary">
         <div><dt>Ether disponible</dt><dd>${p.reserve.length}</dd></div>
         <div><dt>Ether pagado</dt><dd>${p.exhausted.length}</dd></div>
       </dl>
       ${banner}
     </section>`;
+  }
+  // Las posiciones son estables para que un repintado conserve la trayectoria.
+  function renderIntegrityFX(fx,maximum){
+    if(!fx)return '';
+    const healing=fx.kind==='heal';
+    const kind=healing?'heal':'hit';
+    const now=Date.now();
+    const particles=Array.from({length:10},(_,i)=>{
+      const angle=(i*36+13)*Math.PI/180;
+      const distance=i%2?10:7;
+      const x=healing?(i%2?1:-1)*(3+i*.38):Math.cos(angle)*distance;
+      const y=healing?-(6+i*.65):Math.sin(angle)*distance;
+      return `<i style="--x:${x.toFixed(2)}cqw;--y:${y.toFixed(2)}cqw;--spin:${i*36+13}deg;--lag:${i*(healing?55:14)}ms"></i>`;
+    }).join('');
+    return `<div class="mat-${kind}-effect" aria-hidden="true" style="--fx-delay:${fx.start-now}ms;--int-before:${fx.before/maximum*100}%;--int-after:${fx.after/maximum*100}%">
+      <div class="mat-sparks">${particles}</div>
+      <span class="mat-${healing?'heal':'damage'}-number">${healing?'+':'−'}${fx.amount}</span>
+      <span class="mat-${healing?'heal':'int'}-change">${fx.before} → ${fx.after} INT</span>
+      <span class="mat-${healing?'heal':'damage'}-track"><i></i></span>
+    </div>`;
   }
   function renderMatGame(){
     if(openingSequence&&(openingSequence.match!==state||state.turnNumber!==1||!state.players?.[openingSequence.side]?.hand.some(c=>c.uid===openingSequence.uid)||state.players[openingSequence.side].hand.length!==openingSequence.expectedHandCount)){
@@ -2811,9 +2853,15 @@
           aria-label="${escapeHtml(cardTemplate(r.channel.cardId).name)} · Canalizado por ${escapeHtml(r.template.name)}"
           style="left:${CHANNEL_OVERLAY.left}%;top:${CHANNEL_OVERLAY.top}%;width:${CHANNEL_OVERLAY.size}%;height:${CHANNEL_OVERLAY.size}%"`,
           `mat-channel-card${!isOppVisual&&canRetirePermanent(p,r)?' mat-ability-ready':''}`):'';
-        const damageFX=hit?`<div class="mat-hit-effect" aria-hidden="true" style="--fx-delay:${hit.start-Date.now()}ms;--int-before:${hit.before/r.template.maxInt*100}%;--int-after:${hit.after/r.template.maxInt*100}%"><span class="mat-damage-number">−${hit.amount}</span><span class="mat-int-change">${hit.before} → ${hit.after} INT</span><span class="mat-damage-track"><i></i></span></div>`:'';
-        const healFX=heal?`<div class="mat-heal-effect" aria-hidden="true" style="--fx-delay:${heal.start-Date.now()}ms;--int-before:${heal.before/r.template.maxInt*100}%;--int-after:${heal.after/r.template.maxInt*100}%"><span class="mat-heal-number">+${heal.amount}</span><span class="mat-heal-change">${heal.before} → ${heal.after} INT</span><span class="mat-heal-track"><i></i></span></div>`:'';
-        const blockFX=block?`<div class="mat-block-effect" aria-hidden="true" style="--fx-delay:${block.start-Date.now()}ms"><span class="mat-block-badge">${escapeHtml(block.label||'BLOQUEADO')}</span></div>`:'';
+        const damageFX=renderIntegrityFX(hit,r.template.maxInt);
+        const healFX=renderIntegrityFX(heal,r.template.maxInt);
+        const blockFX=block?`<div class="mat-block-effect" aria-hidden="true" style="--fx-delay:${block.start-Date.now()}ms">
+          <svg class="mat-ward" viewBox="0 0 100 110" fill="#06467ac9" stroke="#a7f6ff" stroke-width="3">
+            <path d="M50 4 94 20C93 65 83 82 50 105 17 82 7 65 6 20Z"/>
+            <path d="M50 13 86 26Q86 72 50 95 14 72 14 26Z" fill="none" stroke-width="1.4"/>
+            <path d="M50 21 60 39 50 61 40 39Z" fill="#b6ffff"/>
+          </svg>
+          <span class="mat-block-badge">${escapeHtml(block.label||'BLOQUEADO')}</span></div>`:'';
         const previewBadge=(()=>{
           if(!eligible||resonantSelection?.meta?.kind!=='attack-target')return '';
           const result=previewCombat(resonantSelection.meta.attacker,r,{nyraPenalty:resonantSelection.meta.nyraPenalty});
@@ -2935,7 +2983,7 @@
       }
     }
     const turnFX=[...combatFX].reverse().find(f=>f.kind==='turn'&&f.end>Date.now());
-    const turnToast=turnFX?`<div class="mat-turn-toast ${turnFX.side===vi?'is-player':'is-rival'}" role="status"><span>TURNO ${turnFX.turn}</span><strong>${turnFX.side===vi?'TU TURNO':'TURNO RIVAL'}</strong></div>`:'';
+    const turnToast=turnFX?`<div class="mat-turn-toast ${turnFX.side===vi?'is-player':'is-rival'}" style="animation-delay:${turnFX.start-Date.now()}ms" role="status"><span>TURNO ${turnFX.turn}</span><strong>${turnFX.side===vi?'TU TURNO':'TURNO RIVAL'}</strong></div>`:'';
     const shaking=combatFX.some(f=>f.kind==='shake'&&f.end>Date.now())&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     $app.innerHTML=`<div class="mat-layout">
       <div class="mat-stage${shaking?' is-shaking':''}">
@@ -3337,6 +3385,32 @@
       ask(prompt.title,prompt.options||[],cb,prompt.sourceId||null);
     }
   }
+  function presentPvpChanges(prev,next){
+    if(prev.screen!=='game'||!['game','finished'].includes(next.screen))return;
+    next.audioPhase=prev.audioPhase;
+    if(next.screen==='game'&&next.turnNumber!==prev.turnNumber){
+      addCombatFX('turn',{side:next.activeIndex,turn:next.turnNumber},1350);
+    }
+    for(const [side,player] of next.players.entries()){
+      for(const r of player.team){
+        const id=r.template.id,old=prev.players[side].team.find(item=>item.template.id===id);
+        if(!old||old.dead)continue;
+        const delta=r.int-old.int;
+        if(delta){
+          const healing=delta>0;
+          addCombatFX(healing?'heal':'damage',{target:{side,id},amount:Math.abs(delta),before:old.int,after:r.int},healing?1500:1700);
+          playAudio(healing?'heal':'strike');
+          if(r.dead){
+            addCombatFX('defeat',{target:{side,id}},1400);
+            playAudio('defeat');
+            triggerBoardShake();
+          }
+        }
+        if(r.artifacts.some(a=>!old.artifacts.some(b=>a.uid===b.uid)))playAudio('equip');
+      }
+    }
+    if(next.screen==='finished'&&next.winner!=='Empate')playAudio(next.winner===localPlayer().name?'victory':'loss');
+  }
   if(pvpClient){
     pvpClient.onState(msg=>{
       const sess=pvpClient.getState();
@@ -3389,6 +3463,7 @@
       if(keepSideboard){state.screen='sideboard';state.sideboardDraft=prev.sideboardDraft;}
       state.viewerIndex=msg.seatIndex??0;
       matchTransport=pvpTransport;
+      presentPvpChanges(prev,state);
       if(state.screen==='game')startPvpTimerTick();
       else clearPvpTimer();
       render();
@@ -3410,21 +3485,31 @@
       }
     });
   }
+  $app.addEventListener('input',e=>{
+    const slider=e.target.closest('#mat-mixer input[data-volume]');
+    if(!slider)return;
+    globalThis.AethelgateAudio.setVolume(slider.dataset.volume,slider.valueAsNumber);
+    slider.nextElementSibling.value=slider.value+'%';
+  });
+  $app.addEventListener('change',e=>{
+    if(e.target.matches('#mat-mixer [data-volume="effects"]'))playAudio('select');
+  });
   $app.addEventListener('click',e=>{
-    const musicToggle=e.target.closest('[data-action="toggle-music"]');
-    if(musicToggle){
-      const audio=globalThis.AethelgateAudio;
-      audio.setMusicMuted(!audio.musicMuted);
-      musicToggle.setAttribute('aria-pressed',String(!audio.musicMuted));
-      musicToggle.textContent=audio.musicMuted?'Música desactivada':'Música activada';
+    const levels=e.target.closest('[data-action="audio-levels"]');
+    if(levels){
+      mixerOpen=!mixerOpen;
+      levels.setAttribute('aria-expanded',String(mixerOpen));
+      $app.querySelector('#mat-mixer').hidden=!mixerOpen;
       return;
     }
-    const soundToggle=e.target.closest('[data-action="toggle-sound"]');
-    if(soundToggle){
+    const toggle=e.target.closest('[data-action="toggle-music"],[data-action="toggle-sound"]');
+    if(toggle){
       const audio=globalThis.AethelgateAudio;
-      audio.setMuted(!audio.muted);
-      soundToggle.setAttribute('aria-pressed',String(!audio.muted));
-      soundToggle.textContent=audio.muted?'Sonido desactivado':'Sonido activado';
+      const action=toggle.dataset.action;
+      if(action==='toggle-music')audio.setMusicMuted(!audio.musicMuted);
+      else {audio.setMuted(!audio.muted);if(!audio.muted)playAudio('select');}
+      toggle.closest('.mat-audio-controls').outerHTML=renderAudioControls();
+      $app.querySelector(`[data-action="${action}"]`).focus({preventScroll:true});
       return;
     }
     if(e.target.closest('[data-action="open-rules"]')){
@@ -3439,6 +3524,7 @@
     if(state.cardSequence||state.responseChoicePending)return;
     const b=e.target.closest('[data-action]');if(!b){if((state.handMenu||state.fieldAbilityMenu)&&!e.target.closest('.mat-hand-menu')&&!e.target.closest('.mat-field-ability-menu')){state.handMenu=null;state.fieldAbilityMenu=null;render();}return;}const act=b.dataset.action,id=b.dataset.id;
     if(state.effectSequence&&!['choose-resonant','inspect-field','focus-mat','preview-card','cancel-resonant-selection'].includes(act))return;
+    if(['choose-deck','toggle-team','choose-match-banner','toggle-mulligan','choose-resonant','focus-mat','play-deck','preview-card'].includes(act))playAudio('select');
     if(resonantSelection){
       if(act==='choose-resonant'){
         const owner=state.players[Number(b.dataset.side)],r=owner&&byId(owner,id);

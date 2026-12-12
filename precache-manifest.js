@@ -1,8 +1,9 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "3e9b155588768b76";
+self.AETHELGATE_VERSION = "1291e35fb7ca6e24";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
+  "./assets/astrolabe.svg",
   "./assets/cards/artifacts/arnes.webp",
   "./assets/cards/artifacts/dron.webp",
   "./assets/cards/artifacts/escudo-cinetico.webp",
@@ -97,6 +98,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/illustrations/resonants/thaelkora.webp",
   "./assets/illustrations/victory-bg.webp",
   "./assets/illustrations/victory-emblem.webp",
+  "./assets/stardust.svg",
   "./card-motion.js",
   "./game-audio.js",
   "./index.html",
