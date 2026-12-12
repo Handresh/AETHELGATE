@@ -678,7 +678,7 @@
   const {
     MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
     addBurnCounter, addFrostCounter, clearEndTurnFrost, resolveEndTurnBurns,
-    declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack,
+    declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack, drkoniaSwordBonus,
     applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat
   } = combat;
   const {
@@ -1407,10 +1407,9 @@
   }
   function drkonicCombatAtk(r,enemy){
     return r.artifacts.reduce((bonus,a)=>{
-      if(a.cardId==='espada-de-drkonia'&&enemy.template.faction!=='Drkónic')return bonus+2;
       if(a.cardId==='garras-de-veyrath'&&r.tookDamageLastTurn&&!r.combatsTurn)return bonus+2;
       return bonus;
-    },0);
+    },drkoniaSwordBonus(r,enemy));
   }
   function defNow(r){
     const owner=ownerOf(r),permDef=hasActivePermanent(owner,'cicatrices-de-guerra')?(r.cicatricesDef||0):0;
@@ -1850,7 +1849,8 @@
           {transform:contact}
         ],{duration:430,fill:'both'}).finished;
       }
-      playAudio(atkNow(attacker)===defNow(defender)?'shield':'strike');
+      const attackPower=atkNow(attacker,defender);
+      playAudio(attackPower===defNow(defender)?'shield':'strike');
       const plasma=reduced?null:playStrikePlasma(layer,impactX,impactY,direction,end.width,Boolean(source.side));
       const impact=plasma||flash.animate(reduced?
         [{opacity:.75},{opacity:0}]:
@@ -1859,7 +1859,7 @@
       if(reduced)await impact;
       else{
         const contactHold=56;
-        const deflects=atkNow(attacker)<=defNow(defender);
+        const deflects=attackPower<=defNow(defender);
         const defenderSlot=targetImage.closest('.mat-field-card');
         const recoil=Math.min(24,end.width*(deflects ? .14 : .25));
         const jolt=(distance,rotation=0,scale=1)=>pose(ux*distance,uy*distance,rotation,scale);
@@ -3175,14 +3175,17 @@
       const attacker=r.attacker.resonant;
       const defender=r.defender.resonant;
       title='Respuesta al ataque';
-      const combatant=(resonant,role,stat)=>`<div class="mat-response-combatant">
+      const combatant=(resonant,opponent,role,stat)=>{
+        const swordBonus=drkoniaSwordBonus(resonant,opponent);
+        return `<div class="mat-response-combatant">
         <img src="${cardImage(resonant.template.id)}" alt="">
-        <div><small>${role}</small><span>${escapeHtml(resonant.template.name)}</span><strong>${stat}</strong><small class="mat-response-integrity">${resonant.int}/${resonant.template.maxInt} INT</small></div>
+        <div><small>${role}</small><span>${escapeHtml(resonant.template.name)}</span><strong>${stat}</strong><small class="mat-response-integrity">${resonant.int}/${resonant.template.maxInt} INT</small>${swordBonus?`<small>Espada de Drkonia · +${swordBonus} ATK</small>`:''}</div>
       </div>`;
+      };
       summary=`<div class="mat-response-matchup">
-        ${combatant(attacker,'Atacante',atkNow(attacker)+' ATK')}
+        ${combatant(attacker,defender,'Atacante',atkNow(attacker,defender)+' ATK')}
         <span class="mat-response-arrow" aria-label="ataca a">→</span>
-        ${combatant(defender,'Defensor',defNow(defender)+' DEF')}
+        ${combatant(defender,attacker,'Defensor',defNow(defender)+' DEF')}
       </div>`;
       action='Resolver combate';
     }else if(r.type==='final'){

@@ -271,6 +271,35 @@ async function testUxInBrowser() {
     assert(after.logs.some(log=>/La IA juega Reparación de Campo/.test(log.message)), 'La IA completó la canalización');
     console.log('Artefactos Drkónics verificados en Edge: Núcleo en Recuperación, Manto antes de Quemadura y Sangrado al canalizar la IA.');
 
+    for (const [rivalId, faction, expectedAtk, expectedDamage] of [
+      ['darek','humanos',7,3],
+      ['aethyr','ethari',7,3],
+      ['ashira','drkonic',5,2]
+    ]) {
+      const snapshot = { ...structuredClone(original), phase: 'batalla', activeIndex: 0, turn: 4, turnNumber: 4 };
+      const [player, rival] = snapshot.players;
+      player.deckId = 'drkonic';
+      rival.deckId = faction;
+      const [attacker] = player.team;
+      const [defender] = rival.team;
+      Object.assign(attacker, { id:'rhazak', int:8, artifacts:[{uid:'test-sword',cardId:'espada-de-drkonia'}] });
+      Object.assign(defender, { id:rivalId, int:9, artifacts:[] });
+      rival.hand = [];
+      rival.reserve = [];
+      snapshot.response = { type:'attack', attackerSide:0, attackerId:attacker.id, defenderSide:1, defenderId:defender.id };
+      await loadSavedMatch(snapshot);
+      await evaluate(`${resumeButton}.click(); true`);
+      if(await evaluate(`Boolean(${passResponse})`))await evaluate(`${passResponse}.click();true`);
+      await waitFor(`!${saved}.response`, 'Combate con Espada de Drkonia contra '+faction);
+      const finishedCombat = await evaluate(saved);
+      assert.equal(finishedCombat.players[1].team[0].int, 9 - expectedDamage, 'Daño contra '+faction);
+      assert(finishedCombat.logs.some(line=>line.message.includes('Combate: ATK '+expectedAtk+' contra DEF')));
+      assert.equal(finishedCombat.logs.some(line=>line.message.includes('Espada de Drkonia:')), expectedAtk===7);
+      const baseAttack = await evaluate(`document.querySelector('[data-type=resonant][data-id=rhazak]').closest('.mat-field-card').querySelector('.mat-stat-attack').getAttribute('aria-label')`);
+      assert.equal(baseAttack,'Ataque: 5','El +2 ATK termina con el combate');
+    }
+    console.log('Espada de Drkonia verificada contra Humanos, Ethari y Drkónics.');
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();
