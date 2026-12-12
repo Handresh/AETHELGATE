@@ -330,6 +330,13 @@
     return result;
   }
   function hasResponseOptions(){const options=responseOptions();return options.hand.length+options.discard.length+options.abilities.length>0;}
+  // Una animación pausada u omitida no debe mantener bloqueado el duelo.
+  function waitForVisual(effect, limit){
+    let timeout;
+    const deadline=new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),limit);});
+    return Promise.race([Promise.resolve(effect).then(()=>true,()=>false),deadline])
+      .finally(()=>clearTimeout(timeout));
+  }
   async function runResponseChoice(action){
     const match=state,pending=match.response;
     if(!pending||match.responseChoicePending)return;
@@ -338,7 +345,7 @@
     if(panel)panel.hidden=true;
     try{
       // Deja un fotograma sin el aviso antes de abrir un selector o iniciar la animación.
-      if(panel)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(panel)await waitForVisual(new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),200);
       if(state!==match||match.response!==pending)return;
       match.responseChoicePending=false;
       await action();
@@ -1481,7 +1488,7 @@
       image.alt=template.name;
       layer.append(image);
       document.body.append(layer);
-      await image.decode().catch(()=>{});
+      if(!await waitForVisual(image.decode(),1200))return state===match&&match.screen==='game';
       if(state!==match||match.screen!=='game')return false;
 
       hiddenRule=resonantSlot?hideResonantInSlot(resonantSlot):hideAbilitySource(faceSelector);
@@ -1507,7 +1514,8 @@
           {transform:atSlot,offset:1}
         ],{duration,fill:'both'});
         layer.style.visibility='visible';
-        await jump.finished.catch(()=>{});
+        await waitForVisual(jump.finished,duration+300);
+        jump.cancel();
       }
       return state===match&&match.screen==='game';
     }finally{
@@ -1843,11 +1851,12 @@
           {opacity:.8,transform:'scaleX(.65)',offset:.65},
           {opacity:0,transform:'scaleX(1)'}
         ],{delay:265,duration:240,fill:'both'});
-        await card.animate([
+        const launch=card.animate([
           {transform:home,easing:'cubic-bezier(.18,.8,.3,1)'},
           {transform:lifted,offset:.64,easing:'cubic-bezier(.65,0,.95,.45)'},
           {transform:contact}
-        ],{duration:430,fill:'both'}).finished;
+        ],{duration:430,fill:'both'});
+        if(!await waitForVisual(launch.finished,730))return false;
       }
       const attackPower=atkNow(attacker,defender);
       playAudio(attackPower===defNow(defender)?'shield':'strike');
@@ -1856,7 +1865,7 @@
         [{opacity:.75},{opacity:0}]:
         [{opacity:1,scale:.88},{opacity:1,scale:1.16,offset:.22},{opacity:.72,scale:1.32,offset:.48},{opacity:0,scale:1.55}],
         {duration:reduced?200:420}).finished;
-      if(reduced)await impact;
+      if(reduced)await waitForVisual(impact,500);
       else{
         const contactHold=56;
         const deflects=attackPower<=defNow(defender);
@@ -1876,12 +1885,12 @@
           {transform:pose(ux*rebound,uy*rebound,facing+turn*.72,1.05),offset:.22,easing:'ease-in-out'},
           {transform:home}
         ],{delay:contactHold,duration:420,fill:'both'});
-        await Promise.all([retreat.finished,impact,reaction?.finished.catch(()=>{})]);
+        await waitForVisual(Promise.all([retreat.finished,impact,reaction?.finished.catch(()=>{})]),800);
       }
       return true;
     }catch(error){
-      if(error?.name==='AbortError')return false;
-      throw error;
+      if(error?.name!=='AbortError')console.warn('Animación de ataque omitida',error);
+      return false;
     }finally{
       hiddenRule?.remove();
       layer.remove();
