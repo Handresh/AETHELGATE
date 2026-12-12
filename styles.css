@@ -3579,6 +3579,11 @@ body.in-match main {
   transition: transform .19s ease-out, opacity .2s;
   animation: lifo-deal .26s ease-out backwards;
 }
+.lifo-link:not(.lifo-ready) {
+  background: radial-gradient(circle, #192447 18%, currentColor 19%, #172540 20% 27%, currentColor 28%, #09142d 29% 51%, #324b70 52%, #071328 54%);
+}
+.lifo-link:not(.lifo-ready) .lifo-art { visibility: hidden; }
+.lifo-link:not(.lifo-ready) .lifo-number { top: 50%; transform: translate(-50%,-50%); }
 .lifo-art { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; opacity: .58; }
 .lifo-number {
   position: absolute; inset: -1.6dvh auto auto 50%; transform: translateX(-50%);
