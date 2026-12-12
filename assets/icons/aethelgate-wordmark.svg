@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="117 659 853 82">
+  <title>AETHELGATE</title>
+  <view id="monograma" viewBox="117 657 106 87"/>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".48" stop-color="#ecf9ff"/>
+      <stop offset=".56" stop-color="#d4ecf8"/>
+      <stop offset="1" stop-color="#a9e3fa"/>
+    </linearGradient>
+    <filter id="halo" x="-10%" y="-30%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="1" stdDeviation="4" flood-color="#3397e0" flood-opacity=".65"/>
+    </filter>
+  </defs>
+  <g fill="url(#metal)" filter="url(#halo)">
+    <path d="M127 732 168 669Q172 666 176 671L215 732 201 728 172 681 141 728Z"/>
+    <path d="M233 669H294L286 677H243V682H233ZM233 694H282L274 702H243V720H295L287 728H233Z"/>
+    <path d="M315 669H377L369 678H347V728H337V678H308Z"/>
+    <path d="M395 669Q404 669 405 676V694H449V675Q449 669 454 669Q459 669 459 676V730L449 726V702H405V728H395Z"/>
+    <path d="M483 669H545L537 677H493V683H483ZM483 694H532L524 702H493V720H545L537 728H483Z"/>
+    <path d="M567 669Q577 669 578 679V720H625L617 728H573Q567 728 567 722Z"/>
+    <path d="M706 669H671C651 669 636 681 636 698C636 716 650 728 671 728H695L687 720H671C657 720 647 711 647 698C647 686 657 677 671 677H700Z M679 694H707V729L697 721V703H671Z"/>
+    <path d="M725 732 765 670Q769 666 773 671L813 732 799 728 769 681 738 728Z"/>
+    <path d="M819 669H881L873 678H851V728H841V678H812Z"/>
+    <path d="M899 669H961L953 677H909V683H899ZM899 694H948L940 702H909V720H961L953 728H899Z"/>
+  </g>
+</svg>
