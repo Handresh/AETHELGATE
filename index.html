@@ -14,6 +14,20 @@
   <link rel="icon" href="assets/icons/aethelgate.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <script>
+    if (window === window.top && location.hostname !== 'appassets.androidplatform.net' &&
+        matchMedia('(any-pointer: coarse) and (hover: none), (pointer: coarse)').matches) {
+      document.documentElement.classList.add('landscape-host');
+      document.addEventListener('DOMContentLoaded', () => {
+        const frame = document.createElement('iframe');
+        frame.className = 'landscape-game';
+        frame.title = 'AETHELGATE';
+        frame.allow = 'autoplay';
+        frame.src = location.href;
+        document.body.append(frame);
+      }, { once: true });
+    }
+  </script>
   <script defer src="pwa.js"></script>
   <script defer src="game-audio.js"></script>
   <script defer src="card-motion.js"></script>

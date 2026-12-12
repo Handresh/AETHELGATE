@@ -16,6 +16,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert(available, 'No se pudo conectar al servidor de prueba local.');
     const manifest = await (await fetch(origin + '/manifest.webmanifest')).json();
     assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.orientation, 'landscape');
     const context = { self: {} };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'precache-manifest.js'), 'utf8'), context);
     for (const file of context.self.AETHELGATE_ASSETS) assert.equal((await fetch(new URL(file, origin))).status, 200, file);
@@ -77,6 +78,11 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const cached = await evaluate('(async()=>{const names=await caches.keys();const cache=await caches.open(names.find(n=>n.startsWith("aethelgate-offline-")));return (await cache.keys()).length})()');
     assert.equal(cached, context.self.AETHELGATE_ASSETS.length);
     const audit = await call('Page.getAppManifest'); assert(!audit.errors?.length, JSON.stringify(audit.errors));
+    const visible = selector => evaluate(`document.querySelector(${JSON.stringify(selector)})?.getClientRects().length > 0`);
+    const viewport = (width, height, mobile) => call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+    await viewport(800, 1000, false);
+    assert(await visible('.app-shell'), 'El escritorio puede usar una ventana vertical');
+    await viewport(1280, 900, false);
     console.log('Navegador: service worker activo; ' + cached + ' archivos guardados sin conexión.');
     await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await call('Page.reload'); ready = false;
@@ -107,7 +113,12 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert(await evaluate('!!document.querySelector(".mat-board")'));
     console.log('Ethari inicia una partida con el Estandarte elegido.');
     await call('Page.reload');
-    await wait(600);
+    ready = false;
+    for (let i = 0; i < 100; i++) {
+      await wait(100);
+      try { ready = await evaluate('Boolean(document.querySelector("[data-action=choose-deck]"))'); if (ready) break; } catch {}
+    }
+    assert(ready, 'Selector disponible al recargar el duelo sin conexión');
     await evaluate(`document.querySelector('[data-action="choose-deck"][data-id="ethari"]').click();document.querySelector("[data-action=play-deck]").click();true`);
     await evaluate('document.querySelector("[data-action=back-to-decks]").click();document.querySelector("[data-action=back-deck-list]").click();true');
     console.log('Ethari sin conexión: cinco Resonantes y Estandarte cargados; estadísticas correctas; selección limitada a tres; partida pendiente.');
@@ -125,6 +136,43 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(counters.length,8);
     assert(counters.every(c=>c.visible&&c.labeled),'Los ocho contadores de zona están visibles y etiquetados');
     console.log('SIN CONEXIÓN: recarga, inicio de partida, tablero y cartas visibles.');
+    await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await viewport(390, 844, true);
+    await call('Page.reload');
+    const inside = source => evaluate(`(() => {
+      const frame = document.querySelector('.landscape-game');
+      if (!frame?.contentDocument) return false;
+      const w = frame.contentWindow, d = frame.contentDocument;
+      return (${source});
+    })()`);
+    ready = false;
+    for (let i = 0; i < 100; i++) {
+      await wait(100);
+      try {
+        ready = await inside('Boolean(d.querySelector("[data-action=resume-match]"))');
+        if (ready) break;
+      } catch {}
+    }
+    assert(ready, 'El móvil en vertical abre directamente el juego sin conexión');
+    assert.equal(await visible('.app-shell'), false);
+    assert(await inside('w.innerWidth > w.innerHeight && getComputedStyle(frame).transform !== "none"'));
+    assert(await inside('!(d.querySelector(".rotate-device")) && !document.querySelector(".rotate-device")'));
+    const tap = await inside(`(() => {
+      const button = d.querySelector('[data-action=resume-match]').getBoundingClientRect();
+      const rotated = frame.getBoundingClientRect();
+      return {
+        x: rotated.right - button.top - button.height / 2,
+        y: rotated.top + button.left + button.width / 2
+      };
+    })()`);
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tap] });
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert(await inside('d.querySelector(".mat-board")?.getBoundingClientRect().width > 0'));
+    await inside('(window.gameDocumentBeforeRotation = d, true)');
+    await viewport(844, 390, true);
+    assert(await inside('w.innerWidth > w.innerHeight && getComputedStyle(frame).transform === "none"'));
+    assert(await inside('window.gameDocumentBeforeRotation === d && Boolean(d.querySelector(".mat-board"))'), 'Girar durante un duelo conserva la partida sin recarga');
+    console.log('El móvil abre en horizontal sin pedir que gires el teléfono. Partida sin conexión conservada al rotar.');
     const installability = await call('Page.getInstallabilityErrors');
     assert.equal(installability.installabilityErrors.length, 0, JSON.stringify(installability));
     console.log('Instalabilidad: sin errores detectados por Edge.');

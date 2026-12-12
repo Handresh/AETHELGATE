@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  if (location.hostname === 'appassets.androidplatform.net') return;
+  if (location.hostname === 'appassets.androidplatform.net' ||
+      document.documentElement.classList.contains('landscape-host')) return;
   const install = document.getElementById('pwa-install');
   const update = document.getElementById('pwa-update');
   const status = document.getElementById('pwa-status');
@@ -19,10 +20,14 @@
     status.textContent = 'Aplicando actualización…';
     worker.postMessage({ type: 'APPLY_UPDATE' });
   }
-  window.addEventListener('beforeinstallprompt', event => {
+  let installWindow = window;
+  try {
+    if (window.parent.document.documentElement.classList.contains('landscape-host')) installWindow = window.parent;
+  } catch {}
+  installWindow.addEventListener('beforeinstallprompt', event => {
     event.preventDefault(); prompt = event; install.hidden = standalone();
   });
-  window.addEventListener('appinstalled', () => { prompt = null; install.hidden = true; });
+  installWindow.addEventListener('appinstalled', () => { prompt = null; install.hidden = true; });
   install.addEventListener('click', async () => {
     if (!prompt) return;
     const pending = prompt; prompt = null; install.hidden = true;
