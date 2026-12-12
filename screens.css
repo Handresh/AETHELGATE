@@ -138,17 +138,23 @@ footer {
 /* Deck selection: make the art lead while keeping the three-column fit. */
 .deck-selection {
   position: relative;
-  background-color: #081320;
-  background-image:
-    radial-gradient(ellipse at 50% -18%, #1a54738a, transparent 54%),
-    radial-gradient(ellipse at 92% 96%, #45286e44, transparent 48%),
-    repeating-linear-gradient(90deg, #5ec9f007 0 1px, transparent 1px 64px),
-    repeating-linear-gradient(0deg, #5ec9f007 0 1px, transparent 1px 64px),
-    linear-gradient(150deg, #0c1c2ef5, #07111ef8 72%);
-  border-color: #3c738f;
-  box-shadow: 0 22px 70px #0008, inset 0 1px #bcf3ff1a, 0 0 42px #20bbdf12;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding-block: 0 clamp(0px, 1dvh, 12px);
 }
-.deck-selection::before,
+.deck-selection-header { justify-content: center; }
+.deck-selection .deck-selection-title { display: flex; align-items: center; gap: 1.6vw; }
+.deck-selection .deck-selection-title:only-child { width: 100%; justify-content: center; }
+.deck-selection .deck-selection-title:only-child::before,
+.deck-selection .deck-selection-title:only-child::after {
+  content: "";
+  width: 19%;
+  height: 12px;
+  background: linear-gradient(to right, transparent, #edc789);
+  clip-path: polygon(0 46%, calc(100% - 12px) 46%, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, calc(100% - 12px) 56%, 0 56%);
+}
+.deck-selection .deck-selection-title::after { transform: scaleX(-1); }
 .squad-panel::before,
 .mulligan-panel::before,
 .sideboard-panel::before {
@@ -162,19 +168,11 @@ footer {
 .deck-selection-title { min-width: 0; }
 .deck-selection-title .eyebrow { margin-bottom: 3px; }
 .deck-selection h2 {
-  position: relative;
-  width: fit-content;
-  padding: 0 0 8px 2px;
-  letter-spacing: -.035em;
-}
-.deck-selection h2::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 2px;
-  height: 2px;
-  content: "";
-  background: linear-gradient(90deg, var(--screen-cyan), #51dbf500);
+  font: 500 clamp(16px, min(4vw, 4.2dvh), 46px)/1.25 Georgia, serif;
+  color: #ffedc8;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px #000, 0 0 18px #efbc7955;
 }
 .progression-summary-bar,
 .saved-match-banner {
@@ -263,6 +261,84 @@ footer {
 .deck-choice-reserved .deck-art { background: #111; }
 .deck-choice-reserved .deck-art img { object-position: 60% 18%; filter: grayscale(1); opacity: .5; }
 .deck-choice-reserved .deck-art::after { content: none; }
+.deck-selection .deck-choice {
+  --ink: color-mix(in srgb,var(--faction-accent) 9%, #050c18);
+  padding: 0;
+  border-color: color-mix(in srgb,var(--faction-accent) 58%, #142335);
+  background: linear-gradient(160deg, #09111e 35%, var(--ink) 84%, #080f1f);
+  box-shadow: 0 10px 24px #0007, inset 0 0 0 4px #0003;
+}
+.deck-selection .deck-art { border-radius: 0; box-shadow: none; }
+.deck-selection .deck-status-badge { top: 12px; right: 12px; border-radius: 4px; padding: 5px 9px; }
+.deck-crest {
+  position: absolute;
+  top: 0;
+  left: 5%;
+  width: clamp(30px, 4vw, 64px);
+  padding: 2% 1.2% 3%;
+  color: var(--faction-accent);
+  clip-path: polygon(0 0,100% 0,100% 74%,50% 100%,0 74%);
+  background: linear-gradient(100deg,#060914f2,var(--ink));
+  border-inline: 1px solid currentColor;
+}
+.deck-selection .deck-art::after { inset: 54% 0 0; background: linear-gradient(transparent, #050a1422 20%, var(--ink)); }
+.deck-selection .deck-choice-heading, .deck-selection .deck-choice-lore { margin-inline: 5.5%; position: relative; }
+.deck-selection .deck-choice-heading > strong {
+  font: bold clamp(16px,min(2.45vw,4.25dvh),40px)/1.12 Georgia,serif;
+  letter-spacing: .035em;
+  text-shadow: 0 2px 8px #000;
+}
+.deck-selection .deck-description { color: #f1f5ff; font-weight: 600; font-size: clamp(11px,min(1.3vw,2.35dvh),18px); }
+.deck-selection .deck-choice-lore {
+  margin-bottom: clamp(6px,2.3dvh,26px);
+  color: #c6d1e0;
+  font-size: clamp(11px,min(1.2vw,2.1dvh),17px);
+  line-height: 1.4;
+}
+@media (min-width: 601px), (orientation: landscape) {
+  .deck-selection .deck-choice-heading { margin-top: clamp(-65px,-6dvh,-18px); }
+  .deck-selection .deck-choice-lore { min-height: 4.8em; }
+  .deck-selection .deck-art { margin-bottom: -1.5dvh; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .deck-selection .deck-art::after { inset: 0; background: linear-gradient(90deg,transparent 75%,#060b1699); }
+  .deck-selection .deck-status-badge { top: auto; right: auto; bottom: 6px; left: 5%; font-size: 8px; }
+  .deck-selection .deck-choice { grid-template-rows: 1fr 1fr; }
+  .deck-selection .deck-choice-heading { margin-top: 6px; align-self: end; }
+  .deck-selection .deck-choice-heading > strong { font-size: clamp(16px, 5.2vw, 26px); }
+  .deck-selection .deck-choice-lore { margin-bottom: 8px; align-self: start; }
+  .deck-selection .deck-description, .deck-selection .deck-choice-lore { font-size: clamp(11px, min(3.25vw, 1.55dvh), 16px); }
+}
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 765px) {
+  .deck-selection .deck-choice { grid-template-rows: minmax(0,1fr) auto; }
+  .deck-selection .deck-choice-heading { align-self: center; }
+  .deck-selection .deck-choice-lore { line-height: 1.18; }
+  .deck-selection .deck-picker { overflow-y: auto; grid-auto-rows: minmax(155px, 1fr); }
+}
+@media (max-height: 500px) {
+  .deck-selection .deck-status-badge { top: 4px; right: 4px; padding: 3px 5px; font-size: 8px; }
+  .deck-selection .deck-choice-lore { line-height: 1.2; min-height: 0; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .deck-selection .deck-choice:is(:hover, :focus-visible) {
+    box-shadow: 0 0 26px color-mix(in srgb, var(--faction-accent) 30%, transparent);
+    transform: translateY(-4px);
+    border-color: var(--faction-accent);
+  }
+  .deck-selection .deck-choice::after, .mat-sidebar-card-button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg,transparent 36%, #fff3 49%, transparent 56%);
+    transform: translateX(-120%);
+  }
+  .mat-sidebar-card-button { position: relative; overflow: hidden; }
+  .deck-selection .deck-choice:hover::after, .mat-sidebar-card-button:hover::after {
+    transition: transform .72s ease-out;
+    transform: translateX(120%);
+  }
+}
 
 /* Deck list/collection keep their compact card grid and existing scroll area. */
 .deck-manager-shell { gap: clamp(12px, 1.5vw, 24px); }

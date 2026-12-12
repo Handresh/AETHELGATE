@@ -220,13 +220,54 @@ async function testCombatPolishInEdge() {
     await until('Boolean(globalThis.AethelgateAudio && Array.isArray(globalThis.AethelgateAudio.cues))');
 
     const cues = await evaluate('globalThis.AethelgateAudio.cues');
-    for (const reqCue of ['move', 'ether', 'payment', 'phase', 'ability', 'hit', 'equip', 'heal', 'shield', 'defeat', 'burn', 'frost', 'phaseShift', 'victory', 'loss', 'strike']) {
+    for (const reqCue of ['select','windup','turn','move', 'ether', 'payment', 'phase', 'ability', 'hit', 'equip', 'heal', 'shield', 'defeat', 'burn', 'frost', 'phaseShift', 'victory', 'loss', 'strike']) {
       assert(cues.includes(reqCue), `Falta el cue de audio: ${reqCue}`);
     }
 
     // Probar juego real en iframe para verificar overlays visuales + cues sonoros sin tocar el código en disco
     const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     const audioScript = fs.readFileSync(path.join(__dirname, 'game-audio.js'), 'utf8');
+    // Renderizar muestras reales de Web Audio sin depender de la salida física.
+    const sound = await evaluate(`(async () => {
+      const f = document.createElement('iframe');
+      document.body.appendChild(f);
+      const w = f.contentWindow;
+      const rate = 44100;
+      const ctx = new w.OfflineAudioContext(2, rate * 4, rate);
+      // El contexto offline se programa completo antes de avanzar su reloj.
+      // Solo simulamos el estado desbloqueado de un AudioContext interactivo.
+      w.AudioContext = function(){
+        return new Proxy(ctx,{get(target,key){
+          if(key==='state')return 'running';
+          const value=target[key];
+          return typeof value==='function'?value.bind(target):value;
+        }});
+      };
+      w.eval(${JSON.stringify(audioScript)});
+      const audio = w.AethelgateAudio;
+      w.document.dispatchEvent(new w.Event('pointerdown'));
+      audio.setVolume('effects', 100);
+      audio.play('windup');
+      audio.play('strike', 430);
+      audio.play('shield', 1000);
+      audio.play('heal', 1600);
+      audio.play('ability', 2300);
+      audio.play('defeat', 2300);
+      audio.play('strike', 2300);
+      const buffer = await ctx.startRendering();
+      const l = buffer.getChannelData(0), r = buffer.getChannelData(1);
+      const peak = (start, end) => {
+        let max = 0;
+        for (let i = Math.floor(start * rate); i < end * rate; i++) max = Math.max(max, Math.abs(l[i]),Math.abs(r[i]));
+        return max;
+      };
+      localStorage.removeItem('aethelgate-volume-effects');
+      f.remove();
+      return { peaks: [[.03,.41],[.44,.76],[1.01,1.35],[1.61,2.05],[2.31,3.05]].map(p=>peak(...p)),
+        max: peak(0,4), stereo: l.some((v,i)=>Math.abs(v-r[i])>.0001), tail: peak(3.8,4) };
+    })()`);
+    assert(sound.peaks.every(p=>p>.001) && sound.max<1 && sound.stereo && sound.tail<.001, JSON.stringify(sound));
+    console.log('Señal estéreo de combate en Edge, picos por evento:', sound.peaks);
     const motionScript = fs.readFileSync(path.join(__dirname, 'card-motion.js'), 'utf8');
     const modules = [
       'src/data/catalog.js', 'src/engine/deck-rules.js', 'src/engine/progression.js',
@@ -301,6 +342,12 @@ async function testCombatPolishInEdge() {
         heal: d.querySelector('.mat-heal-effect')?.textContent || '',
         block: d.querySelector('.mat-block-effect')?.textContent || '',
         defeatBurst: Boolean(d.querySelector('.mat-defeat-burst')),
+        particles: d.querySelectorAll('.mat-sparks i').length,
+        ward: Boolean(d.querySelector('.mat-ward')),
+        pilesVisible: [...d.querySelectorAll('.mat-zone')].every(el => {
+          const rect = el.getBoundingClientRect();
+          return rect.left >= 0 && rect.right < d.querySelector('.mat-console').getBoundingClientRect().left;
+        }),
         shaking: Boolean(d.querySelector('.mat-stage.is-shaking')),
         noOverflow: d.documentElement.scrollWidth <= w.innerWidth,
         cues: w.__playedCues.slice(),
@@ -312,6 +359,8 @@ async function testCombatPolishInEdge() {
     assert(checkDesktop.heal.includes('+2') && checkDesktop.heal.includes('INT'), 'Debe mostrar .mat-heal-effect con +2 INT');
     assert(checkDesktop.block.includes('0 DAÑO'), 'Debe mostrar .mat-block-effect con 0 DAÑO');
     assert.equal(checkDesktop.defeatBurst, true, 'Debe marcar .mat-defeat-burst al derrotar Resonante');
+    assert.equal(checkDesktop.particles,20);
+    assert(checkDesktop.ward && checkDesktop.pilesVisible);
     assert.equal(checkDesktop.shaking, true, 'Golpe letal debe activar .mat-stage.is-shaking');
     assert.equal(checkDesktop.noOverflow, true, 'Sin overflow horizontal en 1280x800');
     assert(checkDesktop.cues.includes('heal'), 'Debe reproducirse cue heal');
@@ -331,6 +380,34 @@ async function testCombatPolishInEdge() {
     })()`);
     assert.equal(checkLandscape.noOverflow, true, 'Sin overflow horizontal en 844x390');
     await snap('combat-polish-844x390.png');
+    await call('Emulation.setEmulatedMedia',{ features:[{name:'prefers-reduced-motion',value:'reduce'}] });
+    const mixer = await evaluate(`(() => {
+      const w = document.querySelector('iframe').contentWindow, d = w.document;
+      const click = action => d.querySelector('[data-action="'+action+'"]').click();
+      const ally = w.polishTest.state.players[0].team[0];
+      w.polishTest.addCombatFX('heal', {
+        target: { side: 0, id: ally.template.id }, amount: 1, before: ally.int - 1, after: ally.int
+      }, 700);
+      w.polishTest.render();
+      const reduced = w.getComputedStyle(d.querySelector('.mat-sparks')).display === 'none';
+      click('audio-levels');
+      const slider=d.querySelector('[data-volume="effects"]');
+      slider.value='35';
+      slider.dispatchEvent(new w.Event('input',{bubbles:true}));
+      click('toggle-sound');
+      const muted = w.AethelgateAudio.muted && !w.AethelgateAudio.musicMuted;
+      click('toggle-sound');
+      click('toggle-music');
+      const musicMuted = !w.AethelgateAudio.muted && w.AethelgateAudio.musicMuted;
+      click('toggle-music');
+      w.polishTest.render();
+      return reduced && muted && musicMuted && !d.querySelector('#mat-mixer').hidden &&
+        d.querySelectorAll('.mat-audio-controls svg').length===4 &&
+        d.querySelector('[data-volume="effects"]').value==='35' &&
+        localStorage.getItem('aethelgate-volume-effects')==='35' && w.AethelgateAudio.levels.music===60;
+    })()`);
+    assert(mixer, 'Movimiento reducido, mezcla independiente e iconos al silenciar');
+    await call('Emulation.setEmulatedMedia',{ features:[] });
 
     // Esperar a que expiren las animaciones FX y probar transición limpia de finalImpact a Victoria
     await wait(2700);
