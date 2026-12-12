@@ -278,6 +278,7 @@ async function testUxInBrowser() {
     })()`);
     assert.deepEqual(frostLayers, [['1',false,'none'],['2',true,'none'],['3',false,'none']]);
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),2);
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-stun-fx").length'),1);
     assert(await evaluate(`(async () => {
       const fx = document.querySelector('.mat-burn-fx');
       const image = new Image();
@@ -295,6 +296,7 @@ async function testUxInBrowser() {
     const [protectedResonant,unprotected] = after.players[0].team;
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),0, 'Las llamas desaparecen al disiparse la Quemadura con y sin Manto');
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-frost-fx").length'),0, 'El hielo desaparece al disiparse la Escarcha');
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-stun-fx").length'),0, 'El Manto disipa Aturdimiento y retira la animación');
     assert.deepEqual([protectedResonant.int,protectedResonant.burnCounters,protectedResonant.bleedCounters,protectedResonant.stunnedUntil],[1,0,0,0]);
     assert.equal(unprotected.int, defense.players[0].team[1].int-1, 'Quemadura daña a los Resonantes sin Manto');
     assert.equal(after.players[1].team[0].int, defense.players[1].team[0].int-1, 'La IA recibe Sangrado al canalizar Reparación de Campo');
@@ -330,6 +332,38 @@ async function testUxInBrowser() {
       assert.equal(baseAttack,'Ataque: 5','El +2 ATK termina con el combate');
     }
     console.log('Espada de Drkonia verificada contra Humanos, Ethari y Drkónics.');
+
+    const hammerBattle = { ...structuredClone(original), phase:'batalla', activeIndex:0, turn:4, turnNumber:4 };
+    const [hammerPlayer, hammerRival] = hammerBattle.players;
+    hammerPlayer.deckId = 'drkonic';
+    hammerRival.deckId = 'humanos';
+    const [hammerBearer] = hammerPlayer.team;
+    const [hammerTarget] = hammerRival.team;
+    Object.assign(hammerBearer, { id:'rhazak', int:8, artifacts:[{uid:'test-hammer',cardId:'gran-martillo-de-guerra'}] });
+    Object.assign(hammerTarget, { id:'darek', int:9, artifacts:[] });
+    hammerRival.hand = [];
+    hammerRival.reserve = [];
+    hammerBattle.response = { type:'attack', attackerSide:0, attackerId:'rhazak', defenderSide:1, defenderId:'darek' };
+    await loadSavedMatch(hammerBattle);
+    await evaluate(`${resumeButton}.click(); true`);
+    if(await evaluate(`Boolean(${passResponse})`))await evaluate(`${passResponse}.click();true`);
+    await waitFor(`!${saved}.response`, 'Combate con Gran Martillo de Guerra');
+    const hammered = await evaluate(saved);
+    assert(hammered.players[1].team[0].int < 9);
+    assert.equal(hammered.players[1].team[0].stunnedUntil,5);
+    assert.equal(hammered.players[0].team[0].artifacts[0].drkonicUsedTurn,4);
+    assert(hammered.logs.some(entry=>entry.message.includes('Gran Martillo de Guerra aturde')));
+    assert(await evaluate(`(async () => {
+      const target = document.querySelector('[data-type=resonant][data-id=darek]').closest('.mat-field-card');
+      const effect = target.querySelector('.mat-stun-fx');
+      const image = new Image();
+      image.src = 'assets/stun.webp';
+      await image.decode();
+      return getComputedStyle(effect).backgroundImage.includes('stun.webp') &&
+        getComputedStyle(effect).pointerEvents === 'none' &&
+        target.querySelector('.mat-stun-chip').textContent === 'Aturdido' &&
+        image.naturalWidth > 0;
+    })()`), 'El objetivo del Martillo muestra el efecto y conserva acceso a sus controles');
 
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');

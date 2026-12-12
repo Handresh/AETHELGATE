@@ -425,6 +425,7 @@
                 break;
               case 'gran-martillo-de-guerra':
                 finalTarget.stunnedUntil = match.turnNumber + 1;
+                addCombatFX('stun', { target: combatRef(finalTarget) }, 450);
                 addLog(`Gran Martillo de Guerra aturde a ${finalTarget.template.name}.`,'important');
                 break;
               default: continue;

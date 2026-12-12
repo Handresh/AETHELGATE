@@ -2160,6 +2160,43 @@ body.in-squad-setup main { padding: 8px; }
   box-shadow: 0 0 7px #47dffff0, inset 0 0 5px #d7ffff88; pointer-events: none;
 }
 .mat-opponent-field > .mat-frost-counter { left: auto; top: auto; right: calc(4% + clamp(13px, 2.2cqw, 25px) + 3px); bottom: 4%; }
+.mat-stun-fx {
+  position: absolute;
+  inset: -15.4% -22.3% -8%;
+  pointer-events: none;
+  z-index: 3;
+  background: url("assets/stun.webp") center / 100% 100% no-repeat;
+}
+.mat-stun-chip {
+  position: absolute;
+  bottom: 6%;
+  left: 2%;
+  z-index: 6;
+  pointer-events: none;
+  padding: 1px 3px;
+  border: 1px solid #c9a1ff;
+  border-radius: 4px;
+  color: #fff0aa;
+  background: #251738;
+  font-size: clamp(6px, .94cqw, 11px);
+  font-weight: 800;
+}
+.mat-opponent-field > .mat-stun-chip { bottom: auto; top: 6%; left: auto; right: 2%; }
+.mat-stun-impact {
+  position: absolute;
+  inset: 9% 10%;
+  border-radius: 8%;
+  border: 2px solid #ffe696;
+  box-shadow: 0 0 15px #ffce64, inset 0 0 12px #cba0ff;
+  animation: mat-stun-impact .45s ease-out both;
+}
+@keyframes mat-stun-impact {
+  from { opacity: 1; transform: scale(.85); }
+  to { opacity: 0; transform: scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mat-stun-fx { display: none; background-image: none; }
+}
 @media(prefers-reduced-motion:reduce){.mat-desfase-echo {animation:none;opacity:.16;transform:translateX(-5%);}.mat-desfase-echo.echo-1,.mat-desfase-echo.echo-3 {transform:translateX(5%);}}
 /* El estado termina de inmediato; sus ecos visuales se disipan durante un segundo. */
 .mat-desfase-echoes.mat-desfase-ending {animation:desfase-dissolve 1s ease-out both;}
