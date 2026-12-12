@@ -2033,12 +2033,48 @@ body.in-squad-setup main { padding: 8px; }
   .squad-panel .resonant-choice { max-width: min(100%, 38dvh); }
   .squad-panel .selection-caption h3 { font-size: clamp(9.5px, 2.3dvh, 11.5px); }
 }
-@media (orientation: landscape) and (max-height: 340px) {
+@media (orientation: landscape) and (max-height: 500px) {
+  body.in-squad-setup main:has(.squad-panel) { padding: 4px 6px; }
   .squad-panel {
-    height: auto;
-    min-height: calc(100dvh - 16px);
-    grid-template-rows: auto minmax(112px, 1fr) auto;
+    height: calc(100dvh - 8px);
+    min-height: 0;
+    padding: 6px 8px;
+    gap: 4px;
   }
+  .squad-panel .setup-hero { gap: 4px; padding-bottom: 4px; }
+  .squad-panel .setup-copy { display: flex; align-items: baseline; gap: 10px; }
+  .squad-panel .setup-copy h2 { font-size: 16px; white-space: nowrap; }
+  .squad-panel .setup-copy p:not(.eyebrow) { margin: 0; font-size: 11px; }
+  .squad-panel .squad-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.45fr 1.45fr;
+    width: 100%;
+    min-width: 0;
+  }
+  .squad-panel .squad-rival-picker, .squad-panel .squad-art-toggle {
+    min-width: 0;
+    padding: 3px 5px;
+    font-size: 10px;
+    gap: 1px;
+  }
+  .squad-panel .squad-rival-picker select { width: 100%; min-width: 0; font-size: 11px; padding: 2px; }
+  .squad-panel .resonant-picker {
+    grid-template-columns: repeat(var(--squad-columns, 6), minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .squad-panel .selection-card { min-width: 0; gap: 2px; padding: 3px; }
+  .squad-panel .selected-ribbon { font-size: 7px; padding: 2px 3px; }
+  .squad-panel .setup-footer { padding-top: 4px; }
+  .squad-panel .setup-footer > div { display: flex; align-items: center; gap: 5px; }
+  .squad-panel .setup-footer .btn {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 4px 7px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .squad-panel .setup-footer .small-note { font-size: 11px; margin-left: 0; }
 }
 .deck-manager-sections .deck-quantity .deck-copy-count { font-weight:800; line-height:1; text-align:center; }
 /* Ecos temporales: se cruzan sobre la carta sin bloquear sus acciones. */
@@ -2174,7 +2210,7 @@ body:has(.turn-order-panel) .turn-order-panel {
 @media (max-width: 600px) {
   body:has(.turn-order-panel) .turn-order-head { flex-wrap: wrap; gap: 6px; }
   body:has(.turn-order-panel) .turn-order-arena { grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); gap: 6px; }
-  body:has(.turn-order-panel) .turn-order-crest { width: min(100%, 118px); }
+  body:has(.turn-order-panel) .turn-order-crest { width: min(100%, 118px, 20dvh); }
   body:has(.turn-order-panel) .turn-order-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   body:has(.turn-order-panel) .turn-order-footer { flex-direction: column-reverse; align-items: stretch; gap: 6px; text-align: center; }
   body:has(.turn-order-panel) .turn-order-status { text-align: center; }
@@ -2202,6 +2238,28 @@ body:has(.mulligan-panel) .mulligan-card img { display: block; width: 100%; heig
   body:has(.mulligan-panel) .mulligan-slot .inspect-link { font-size: 10px; }
   body:has(.mulligan-panel) .mulligan-panel .setup-footer { padding-top: 4px; }
   body:has(.mulligan-panel) .mulligan-panel .launch-button { min-height: 34px; padding: 6px 14px; font-size: 12px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.turn-order-panel) .turn-order-footer { flex-direction: row; align-items: center; }
+  body:has(.turn-order-panel) .turn-order-back { width: auto; margin: 0; }
+  body:has(.turn-order-panel) .turn-order-status { margin: 0; }
+  body:has(.turn-order-panel) .turn-order-head h2 { margin: 0; }
+  body:has(.turn-order-panel) .turn-order-crest {
+    width: clamp(48px, calc(75dvh - 151px), 78px);
+    padding: 3px;
+  }
+  body:has(.turn-order-panel) .turn-order-crest-caption { font-size: 7px; }
+  body:has(.mulligan-panel) .mulligan-slot { height: 100%; justify-content: center; }
+  body:has(.mulligan-panel) .mulligan-card { min-height: 0; flex: 1; }
+  body:has(.mulligan-panel) .mulligan-card img { height: 100%; max-height: none; }
+  body:has(.mulligan-panel) .mulligan-slot .inspect-link { flex: none; margin: 0; padding: 3px 0; }
+  body:has(.mulligan-panel) .mulligan-panel .setup-footer { flex-direction: row; align-items: center; }
+  body:has(.mulligan-panel) .mulligan-panel .launch-button { width: auto; min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 280px) {
+  body:has(.turn-order-panel) .turn-order-tile { display: flex; justify-content: center; }
+  body:has(.turn-order-panel) .turn-order-tile-label { width: auto; border: 0; background: none; }
 }
 
 /* Pantalla de derrota inspirada en el cierre cinematográfico de referencia. */
