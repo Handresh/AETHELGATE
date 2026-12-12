@@ -1,0 +1,133 @@
+'use strict';
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+(async () => {
+  const origin = 'http://127.0.0.1:18765';
+  const server = spawn(process.execPath, ['server.cjs'], { cwd: __dirname, env: { ...process.env, AETHELGATE_PORT: '18765' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  let browser, socket;
+  try {
+    let available = false;
+    for (let i = 0; i < 60; i++) { try { available = (await fetch(origin)).ok; if (available) break; } catch {} await wait(100); }
+    assert(available, 'No se pudo conectar al servidor de prueba local.');
+    const manifest = await (await fetch(origin + '/manifest.webmanifest')).json();
+    assert.equal(manifest.display, 'standalone');
+    const context = { self: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'precache-manifest.js'), 'utf8'), context);
+    for (const file of context.self.AETHELGATE_ASSETS) assert.equal((await fetch(new URL(file, origin))).status, 200, file);
+    assert.equal((await fetch(origin + '/server.cjs')).status, 404);
+    console.log('Servidor: manifiesto y todos los recursos disponibles.');
+    const profile = path.join(os.tmpdir(), 'aethelgate-pwa-check-' + Date.now());
+    const edge = process.env.AETHELGATE_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+    browser = spawn(edge, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    const endpoint = await new Promise((resolve, reject) => {
+      let log = '';
+      const timer = setTimeout(() => reject(Error('El navegador no inició CDP: ' + log.slice(-500))), 20000);
+      browser.stderr.on('data', chunk => { log += chunk; const match = log.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (match) { clearTimeout(timer); resolve(match[1]); } });
+      browser.on('error', error => { clearTimeout(timer); reject(error); });
+    });
+    socket = new WebSocket(endpoint);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let sequence = 0;
+    const pending = new Map();
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (!message.id) return;
+      const operation = pending.get(message.id); pending.delete(message.id);
+      if (message.error) operation.reject(Error(JSON.stringify(message.error))); else operation.resolve(message.result);
+    };
+    const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+      const id = ++sequence; pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+    const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params = {}) => cdp(method, params, sessionId);
+    const evaluate = async expression => {
+      const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 20000 });
+      if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
+      return result.result.value;
+    };
+    await call('Page.enable'); await call('Network.enable');
+    await call('Page.navigate', { url: origin });
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      await wait(100);
+      if (await evaluate('Boolean(document.querySelector("[data-action=enter-guest]"))')) {
+        await evaluate('document.querySelector("[data-action=enter-guest]").click(); true');
+      }
+      ready = await evaluate('Boolean(document.querySelector("[data-action=choose-deck]"))');
+      if (ready) break;
+    }
+    assert(ready, 'Pantalla inicial');
+    if(process.env.AETHELGATE_SCREENSHOT){
+      await call('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+      await evaluate('Promise.all([...document.images].map(img=>img.decode().catch(()=>{})))');
+      const shot=await call('Page.captureScreenshot',{format:'png'});
+      fs.writeFileSync(process.env.AETHELGATE_SCREENSHOT,Buffer.from(shot.data,'base64'));
+    }
+    await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'), 'Selector adaptable a pantalla estrecha');
+    await call('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+    await evaluate('(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener("controllerchange",r,{once:true}));return true})()');
+    const cached = await evaluate('(async()=>{const names=await caches.keys();const cache=await caches.open(names.find(n=>n.startsWith("aethelgate-offline-")));return (await cache.keys()).length})()');
+    assert.equal(cached, context.self.AETHELGATE_ASSETS.length);
+    const audit = await call('Page.getAppManifest'); assert(!audit.errors?.length, JSON.stringify(audit.errors));
+    console.log('Navegador: service worker activo; ' + cached + ' archivos guardados sin conexión.');
+    await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await call('Page.reload'); ready = false;
+    for (let i = 0; i < 100; i++) { await wait(100); try { ready = await evaluate('document.readyState==="complete"&&Boolean(document.querySelector("[data-action=choose-deck]"))'); if (ready) break; } catch {} }
+    assert(ready, 'Recarga sin conexión');
+    assert(await evaluate('!document.querySelector("[data-action=confirm-deck]")'), 'La selección de deck no muestra el botón redundante');
+    await evaluate("document.querySelector('[data-action=\"choose-deck\"][data-id=\"ethari\"]').click();true");
+    assert(await evaluate('!!document.querySelector(".deck-manager-detail")&&!document.querySelector("[data-action=play-deck]").disabled'), 'El gestor ofrece jugar con el deck Ethari');
+    await evaluate('document.querySelector("[data-action=play-deck]").click();true');
+    const ethariCards=await evaluate('[...document.querySelectorAll(".resonant-choice[data-action=toggle-team]")].map(e=>e.dataset.id)');
+    assert.deepEqual(ethariCards,['aethyr','aethlysiel','ilyrion','saevelyn','vaelthara']);
+    assert.equal(await evaluate('document.querySelectorAll(".resonant-choice[aria-pressed=true]").length'),0);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".selection-caption .selection-stats")].map(e=>e.textContent)'),['1 ATK · 4 DEF · 10 INT','2 ATK · 4 DEF · 9 INT','1 ATK · 3 DEF · 9 INT','1 ATK · 4 DEF · 10 INT','3 ATK · 3 DEF · 9 INT']);
+    await evaluate('Promise.all([...document.querySelectorAll(".setup-card-face")].map(img=>img.decode()))');
+    assert.equal(await evaluate('document.querySelectorAll(\'.squad-panel [data-action="preview-card"]\').length'),0,'La selección de escuadra no muestra "Ver carta completa"');
+    assert(await evaluate('document.querySelectorAll(".setup-card-face").length===6&&[...document.querySelectorAll(".setup-card-face")].every(img=>img.naturalWidth>0)'), 'Se muestran cinco Resonantes y un Estandarte Ethari cargados');
+    console.log('Escuadra Ethari sin conexión: cinco Resonantes, Estandarte y estadísticas cargados.');
+    if(process.env.AETHELGATE_SCREENSHOT){
+      const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+      fs.writeFileSync(process.env.AETHELGATE_SCREENSHOT.replace(/\.png$/, '-ethari.png'),Buffer.from(shot.data,'base64'));
+    }
+    await evaluate('["aethlysiel","ilyrion","saevelyn","vaelthara"].forEach(id=>document.querySelector(`[data-action="toggle-team"][data-id="${id}"]`).click());true');
+    assert.equal(await evaluate('document.querySelectorAll("[data-action=toggle-team][aria-pressed=true]").length'),3);
+    assert(await evaluate('document.querySelector("[data-action=start-game]").disabled'), 'Debe elegirse el Estandarte disponible');
+    await evaluate('document.querySelector("[data-action=choose-match-banner]").click();true');
+    assert(await evaluate('!document.querySelector("[data-action=start-game]").disabled'), 'La escuadra y su Estandarte permiten iniciar');
+    await evaluate('(async()=>{document.querySelector("[data-action=start-game]").click();const random=Math.random;Math.random=()=>0;try{document.querySelector("[data-action=turn-order-move][data-id=Papel]").click();}finally{Math.random=random;}await new Promise(resolve=>setTimeout(resolve,300));document.querySelector("[data-action=choose-first-player][data-id=start]").click();document.querySelector("[data-action=confirm-mulligan]").click();return true})()');
+    assert(await evaluate('!!document.querySelector(".mat-board")'));
+    console.log('Ethari inicia una partida con el Estandarte elegido.');
+    await call('Page.reload');
+    await wait(600);
+    await evaluate(`document.querySelector('[data-action="choose-deck"][data-id="ethari"]').click();document.querySelector("[data-action=play-deck]").click();true`);
+    await evaluate('document.querySelector("[data-action=back-to-decks]").click();document.querySelector("[data-action=back-deck-list]").click();true');
+    console.log('Ethari sin conexión: cinco Resonantes y Estandarte cargados; estadísticas correctas; selección limitada a tres; partida pendiente.');
+    await evaluate("document.querySelector('[data-action=\"choose-deck\"][data-id=\"humanos\"]').click();document.querySelector(\"[data-action=play-deck]\").click();true");
+    assert.equal(await evaluate("document.querySelectorAll(\".resonant-choice[aria-pressed=true]\").length"),0);
+    assert(await evaluate("document.querySelector(\"[data-action=start-game]\").disabled"));
+    await evaluate("document.querySelector('[data-action=\"toggle-team\"][data-id=\"astra\"]').click();document.querySelector(\"[data-action=back-to-decks]\").click();document.querySelector(\"[data-action=back-deck-list]\").click();document.querySelector('[data-action=\"choose-deck\"][data-id=\"ethari\"]').click();document.querySelector(\"[data-action=back-deck-list]\").click();document.querySelector('[data-action=\"choose-deck\"][data-id=\"humanos\"]').click();document.querySelector(\"[data-action=play-deck]\").click();true");
+    assert.equal(await evaluate('document.querySelectorAll(".resonant-choice[aria-pressed=true]").length'),0, 'Cambiar de deck limpia la escuadra');
+    console.log('Selector: sin deck inicial; Ethari pendiente; Humanos jugable; volver limpia la escuadra.');
+    await evaluate('(async()=>{["astra","darek","kaira"].forEach(id=>document.querySelector(`[data-action="toggle-team"][data-id="${id}"]`).click());document.querySelector("[data-action=choose-match-banner]").click();document.querySelector("[data-action=start-game]").click();const random=Math.random;Math.random=()=>0;try{document.querySelector("[data-action=turn-order-move][data-id=Papel]").click();}finally{Math.random=random;}await new Promise(resolve=>setTimeout(resolve,300));document.querySelector("[data-action=choose-first-player][data-id=start]").click();document.querySelector("[data-action=confirm-mulligan]").click();return true})()');
+    await wait(600);
+    const game = await evaluate('({board:!!document.querySelector(".mat-board"),images:[...document.querySelectorAll(".mat-background,.mat-face img")].every(img=>img.complete&&img.naturalWidth>0)})');
+    assert(game.board); assert(game.images);
+    const counters=await evaluate('[...document.querySelectorAll(".mat-zone-count")].map(e=>{const r=e.getBoundingClientRect();return {visible:r.width>0&&r.height>0,labeled:Boolean(e.getAttribute("aria-label"))};})');
+    assert.equal(counters.length,8);
+    assert(counters.every(c=>c.visible&&c.labeled),'Los ocho contadores de zona están visibles y etiquetados');
+    console.log('SIN CONEXIÓN: recarga, inicio de partida, tablero y cartas visibles.');
+    const installability = await call('Page.getInstallabilityErrors');
+    assert.equal(installability.installabilityErrors.length, 0, JSON.stringify(installability));
+    console.log('Instalabilidad: sin errores detectados por Edge.');
+    await cdp('Browser.close'); socket.close();
+  } finally { socket?.close(); browser?.kill(); server.kill(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

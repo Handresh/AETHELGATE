@@ -1,0 +1,106 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const origin='http://127.0.0.1:18766';let revision=1;
+  const context={self:{}};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'precache-manifest.js'),'utf8'),context);
+  const allowed=new Set(context.self.AETHELGATE_ASSETS.map(p=>p==='./'?'index.html':p.slice(2)).concat('sw.js','precache-manifest.js'));
+  const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+  const server=http.createServer((req,res)=>{
+    const file=new URL(req.url,origin).pathname.slice(1)||'index.html';
+    if(!allowed.has(file)){res.writeHead(404);res.end();return;}
+    let data=fs.readFileSync(path.join(__dirname,file));
+    if(file==='precache-manifest.js')data=Buffer.from('self.AETHELGATE_VERSION="test-'+revision+'";self.AETHELGATE_ASSETS='+JSON.stringify(context.self.AETHELGATE_ASSETS)+';');
+    if(file==='index.html')data=Buffer.from(data.toString().replace('<body>','<body data-update-test="'+revision+'">'));
+    res.writeHead(200,{'Content-Type':(types[path.extname(file)]||'application/octet-stream')+'; charset=utf-8','Cache-Control':'no-store'});res.end(data);
+  });
+  await new Promise(r=>server.listen(18766,'127.0.0.1',r));
+  let browser,socket;
+  try{
+    const profile = path.join(os.tmpdir(), 'aethelgate-pwa-check-' + Date.now());
+    const edge = process.env.AETHELGATE_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+    browser = spawn(edge, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    const endpoint = await new Promise((resolve, reject) => {
+      let log = '';
+      const timer = setTimeout(() => reject(Error('El navegador no inició CDP: ' + log.slice(-500))), 20000);
+      browser.stderr.on('data', chunk => { log += chunk; const match = log.match(/DevTools listening on (ws:\/\/[^\s]+)/); if (match) { clearTimeout(timer); resolve(match[1]); } });
+      browser.on('error', error => { clearTimeout(timer); reject(error); });
+    });
+    socket = new WebSocket(endpoint);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let sequence = 0;
+    const pending = new Map();
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (!message.id) return;
+      const operation = pending.get(message.id); pending.delete(message.id);
+      if (message.error) operation.reject(Error(JSON.stringify(message.error))); else operation.resolve(message.result);
+    };
+    const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+      const id = ++sequence; pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+    const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params = {}) => cdp(method, params, sessionId);
+    const evaluate = async expression => {
+      const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 20000 });
+      if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
+      return result.result.value;
+    };
+    await call('Page.enable'); await call('Network.enable');
+    const until=async(expression)=>{for(let i=0;i<150;i++){try{if(await evaluate(expression))return;}catch{}await wait(100);}throw Error('Tiempo agotado: '+expression);};
+    await call('Page.navigate',{url:origin});
+    const click=async selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click();true');
+    const quantity=(id,n)=>'[data-action="deck-quantity"][data-id="'+id+'"][data-change="'+n+'"]';
+    const view=v=>click('[data-action="deck-view"][data-view="'+v+'"]');
+    await until('!!document.querySelector("[data-action=choose-deck]") || !!document.querySelector("[data-action=enter-guest]")');
+    await evaluate('document.querySelector("[data-action=enter-guest]")?.click(); true');
+    await until('!!document.querySelector("[data-action=choose-deck]")');
+    await call('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
+    await click('[data-action="choose-deck"][data-id="humanos"]');await view('collection');
+    assert.equal(await evaluate('document.querySelectorAll("[data-catalog-id]").length'),25,'Colección humana completa');
+    assert(!await evaluate('!!document.querySelector("[data-catalog-id=thaelkora]")'),'Aislamiento por raza');
+    await click('[data-action=back-deck-list]');await click('[data-action="choose-deck"][data-id="ethari"]');
+    assert(!await evaluate('!!document.querySelector("[data-catalog-id=thaelkora]")'),'Nuevo Resonante disponible sin alterar el deck existente');
+    await view('collection');
+    assert.equal(await evaluate('document.querySelectorAll("[data-catalog-id]").length'),33,'Colección Ethari: seis Resonantes, un Estandarte, dieciséis Protocolos, diez Artefactos');
+    await click('[data-action="inspect-deck-card"][data-card-id="thaelkora"]');
+    assert(await evaluate('document.querySelector(".deck-manager-detail img").src.endsWith("/resonants/thaelkora.webp")'));
+    await click('[data-action=edit-deck]');
+    assert(await evaluate('document.querySelector('+JSON.stringify(quantity('thaelkora',1))+').disabled'),'Máximo cinco Resonantes');
+    assert(await evaluate('document.querySelector('+JSON.stringify(quantity('nexo-primer-ether',1))+').disabled'),'Única no admite segunda copia');
+    await view('deck');await click(quantity('vaelthara',-1));await click('[data-action=save-deck]');
+    assert(await evaluate('!document.querySelector("[data-action=save-deck]").disabled'),'No guarda cuatro Resonantes');
+    await view('collection');await click(quantity('thaelkora',1));
+    await click(quantity('vision-eterea',1));
+    assert(await evaluate('document.querySelector('+JSON.stringify(quantity('vision-eterea',1))+').disabled'),'Límite de tres copias');
+    await click('[data-action=save-deck]');
+    assert(await evaluate('!document.querySelector("[data-action=save-deck]").disabled'),'No guarda 51 cartas');
+    await view('deck');await click(quantity('vision-eterea',-1));
+    await click(quantity('absorcion-ether',-1));await click(quantity('absorcion-ether',-1));
+    assert(!await evaluate('!!document.querySelector(".deck-manager-main [data-catalog-id=absorcion-ether]")'),'Cero copias se retira del deck');
+    await view('collection');await click(quantity('absorcion-ether',1));await click(quantity('absorcion-ether',1));
+    await click('[data-action=save-deck]');
+    assert(await evaluate('document.querySelector("[data-action=save-deck]").disabled'),'Guarda intercambio válido');
+    const saved=await evaluate('JSON.parse(localStorage.getItem("aethelgate-decks-v1")).ethari');
+    assert(saved.resonants.includes('thaelkora')&&!saved.resonants.includes('vaelthara'));assert.equal(saved.resonants.length,5);
+    assert.equal(Object.values(saved.counts).reduce((a,b)=>a+b,0),50);
+    assert(await evaluate('document.documentElement.scrollHeight<=innerHeight'),'Sin scroll de página');
+    const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(__dirname,'previews/coleccion-ethari.png'),Buffer.from(shot.data,'base64'));
+    await click('[data-action=edit-deck]');await view('deck');await click(quantity('thaelkora',-1));await click('[data-action=cancel-deck-edit]');
+    assert(await evaluate('!!document.querySelector("[data-catalog-id=thaelkora]")'),'Descartar restaura deck');
+    await call('Page.reload');await until('!!document.querySelector("[data-action=choose-deck]")');await click('[data-action="choose-deck"][data-id="ethari"]');
+    assert(await evaluate('!!document.querySelector("[data-catalog-id=thaelkora]")'),'Persiste tras recarga');
+    await click('[data-action=play-deck]');
+    assert.equal(await evaluate('document.querySelectorAll(".resonant-choice[data-action=toggle-team]").length'),5);
+    assert(!await evaluate('!!document.querySelector("[data-action=toggle-team][data-id=vaelthara]")'));
+    await click('[data-action=choose-match-banner]');
+    for(const id of ['thaelkora','aethyr','aethlysiel'])await click('[data-action=toggle-team][data-id='+id+']');
+    await click('[data-action=start-game]');await evaluate('(async()=>{const random=Math.random;Math.random=()=>0;try{document.querySelector("[data-action=turn-order-move][data-id=Papel]").click();}finally{Math.random=random;}await new Promise(resolve=>setTimeout(resolve,300));document.querySelector("[data-action=choose-first-player][data-id=start]").click();return true})()');await click('[data-action=confirm-mulligan]');
+    await until('[...document.querySelectorAll(".mat-illustration-face img")].some(img=>img.src.endsWith("/illustrations/resonants/thaelkora.webp"))');
+    console.log('Colección verificada: razas, intercambio de Resonantes y copias, límites, guardado, cancelación, recarga y partida con Thaelkora.');
+    await cdp('Browser.close');socket.close();
+  }finally{socket?.close();browser?.kill();if(server.listening)server.close();server.closeAllConnections();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

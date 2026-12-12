@@ -1,0 +1,102 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const createCombat = require('./src/engine/combat.js');
+
+let prompt;
+const trace = [];
+const cardNames = { top: 'Carta superior', second: 'Segunda carta', third: 'Tercera carta' };
+const context = {
+  state: { players: [], response: null },
+  BANNER: { id: 'banner-test' },
+  combatRef: resonant => resonant.template.id,
+  cardTemplate: id => ({ id, name: cardNames[id] || id, kind: 'protocol', cost: id === 'top' ? 1 : 2 }),
+  ethari: {
+    canAttack: () => true,
+    payAction: () => true,
+    targeted: async () => true
+  },
+  alive: player => player.team.filter(resonant => !resonant.dead),
+  addCombatFX: () => {},
+  render: () => {},
+  addLog: message => trace.push('log:' + message),
+  ask: (title, options, callback, sourceId) => { prompt = { title, options, callback, sourceId }; },
+  showResonantAbility: async () => true,
+  showArtifactAbility: async (_player, _resonant, artifact) => { trace.push('ability:' + artifact.cardId); return true; },
+  availableEther: () => 3,
+  payThenPlay: async (_player, _cost, deploy, resolve) => { trace.push('effect:start'); deploy(); trace.push('effect:paid'); resolve(); trace.push('effect:complete'); return true; },
+  chooseResonant: () => {},
+  findAITarget: () => null
+};
+const combatTest = createCombat(context);
+
+function makeResonant(id, artifacts = []) {
+  return {
+    template: { id, name: id, atk: 3, def: 3 },
+    artifacts,
+    atkCombat: 0,
+    defCombat: 0,
+    attackCount: 0,
+    attacked: false,
+    defendedCount: 0,
+    abilityUsed: false
+  };
+}
+
+async function checkVisorGuanteletesOrder() {
+  trace.length = 0;
+  const attacker = makeResonant('attacker', [
+    { uid: 'glove-1', cardId: 'guanteletes' },
+    { uid: 'visor-1', cardId: 'visor' }
+  ]);
+  const defender = makeResonant('defender');
+  const player = { team: [attacker], deck: ['top', 'second', 'third'].map((cardId, i) => ({ uid: 'deck-' + i, cardId })), discard: [], attacksDeclared: 0, banner: null, isAI: false };
+  const opponent = { team: [defender], isAI: true };
+  context.state.players = [player, opponent];
+  context.state.response = null;
+
+  combatTest.declareAttacker(player, attacker);
+  assert.match(prompt.title, /Guanteletes/);
+  await prompt.callback(1);
+  assert.equal(prompt.title, 'Visor Térmico: Segunda carta', 'El Visor debe mostrar la carta que queda tras resolver primero Guanteletes.');
+  await prompt.callback(1);
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.deepEqual(player.discard.map(card => card.cardId), ['top'], 'Guanteletes debe descartar la carta superior seleccionada primero.');
+  assert.deepEqual(player.deck.map(card => card.cardId), ['third', 'second'], 'El Visor debe enviar al fondo la carta exacta que mostró al jugador.');
+  assert(trace.indexOf('effect:complete') < trace.indexOf('ability:visor'), 'Los efectos deben resolverse en orden y sin ejecutarse en paralelo.');
+}
+
+async function checkRedirectClearsFormerDefender() {
+  const oldDefender = makeResonant('old-defender');
+  const newDefender = makeResonant('aethyr');
+  oldDefender.defendedCount = 1;
+  oldDefender.atkCombat = 2;
+  oldDefender.defCombat = 3;
+  const player = { team: [oldDefender, newDefender] };
+  const opponent = { team: [] };
+  context.state.players = [player, opponent];
+  context.state.response = {
+    type: 'attack',
+    cancelled: false,
+    attacker: { owner: opponent, resonant: makeResonant('attacker') },
+    defender: { owner: player, resonant: oldDefender },
+    preventRemaining: 2,
+    nyraPenalty: true
+  };
+
+  await combatTest.redirectAttack(newDefender);
+  assert.equal(context.state.response.defender.resonant, newDefender);
+  assert.equal(oldDefender.atkCombat, 0, 'El antiguo defensor ya no conserva ATK temporal del combate.');
+  assert.equal(oldDefender.defCombat, 0, 'El antiguo defensor ya no conserva DEF temporal del combate.');
+  assert.equal(newDefender.defCombat, -1, 'La penalización de Nyra se transfiere al nuevo defensor.');
+  assert.equal(oldDefender.defendedCount, 0);
+  assert.equal(newDefender.defendedCount, 1);
+  assert.equal(context.state.response.preventRemaining, 0);
+}
+
+(async () => {
+  await checkVisorGuanteletesOrder();
+  await checkRedirectClearsFormerDefender();
+  console.log('Combate verificado: Visor Térmico muestra y mueve la carta correcta tras Guanteletes; la redirección limpia los bonos del defensor anterior y transfiere la penalización de Nyra.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

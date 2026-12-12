@@ -1,0 +1,238 @@
+'use strict';
+
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const createCombat = require('./src/engine/combat.js');
+
+function testCombatPreviewUnit() {
+  const combat = createCombat({
+    state: { players: [{ team: [] }, { team: [] }] },
+    atkNow: r => r.atk,
+    defNow: r => r.def
+  });
+
+  const attacker = { template: { id: 'astra' }, atk: 4, def: 3, int: 9, artifacts: [] };
+  const defender = { template: { id: 'darek' }, atk: 2, def: 3, int: 6, artifacts: [] };
+
+  assert.deepEqual(combat.previewCombat(attacker, defender), {
+    attack: 4, defense: 3, target: 'defender', damage: 1, lethal: false
+  });
+
+  // Penalización de Nyra (-1 DEF) + Martillo de Guerra Ethari (+1 daño)
+  attacker.artifacts = [{ cardId: 'martillo-ethari', used: false }];
+  defender.int = 3;
+  assert.deepEqual(combat.previewCombat(attacker, defender, { nyraPenalty: true }), {
+    attack: 4, defense: 2, target: 'defender', damage: 3, lethal: true
+  });
+
+  // Rebote cuando DEF > ATK
+  attacker.artifacts = [];
+  attacker.atk = 1;
+  attacker.int = 2;
+  defender.def = 4;
+  assert.deepEqual(combat.previewCombat(attacker, defender), {
+    attack: 1, defense: 4, target: 'attacker', damage: 3, lethal: true
+  });
+
+  // Empate 0 daño
+  attacker.atk = 4;
+  assert.deepEqual(combat.previewCombat(attacker, defender), {
+    attack: 4, defense: 4, target: 'none', damage: 0, lethal: false
+  });
+  console.log('Preview de combate verificado: daño directo, golpe letal, rebote, empate, Nyra y Martillo.');
+}
+
+async function testUxInBrowser() {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const origin = 'http://127.0.0.1:18765';
+  const server = spawn(process.execPath, ['server.cjs'], {
+    cwd: __dirname,
+    env: { ...process.env, AETHELGATE_PORT: '18765' },
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  let browser, socket;
+  try {
+    let available = false;
+    for (let i = 0; i < 60; i++) {
+      try { available = (await fetch(origin)).ok; if (available) break; } catch {}
+      await wait(100);
+    }
+    assert(available, 'No se pudo conectar al servidor local.');
+    const context = { self: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'precache-manifest.js'), 'utf8'), context);
+
+    const profile = path.join(os.tmpdir(), 'aethelgate-ux-check-' + Date.now());
+    const edge = process.env.AETHELGATE_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+    browser = spawn(edge, [
+      '--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions',
+      '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'
+    ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+
+    const endpoint = await new Promise((resolve, reject) => {
+      let log = '';
+      const timer = setTimeout(() => reject(Error('El navegador no inició CDP: ' + log.slice(-500))), 20000);
+      browser.stderr.on('data', chunk => {
+        log += chunk;
+        const match = log.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (match) { clearTimeout(timer); resolve(match[1]); }
+      });
+      browser.on('error', error => { clearTimeout(timer); reject(error); });
+    });
+
+    socket = new WebSocket(endpoint);
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let sequence = 0;
+    const pending = new Map();
+    socket.onmessage = event => {
+      const msg = JSON.parse(event.data);
+      if (!msg.id) return;
+      const op = pending.get(msg.id); pending.delete(msg.id);
+      if (msg.error) op.reject(Error(JSON.stringify(msg.error)));
+      else op.resolve(msg.result);
+    };
+    const cdp = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+      const id = ++sequence; pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+    const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params = {}) => cdp(method, params, sessionId);
+    const evaluate = async expression => {
+      const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 20000 });
+      if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
+      return result.result.value;
+    };
+
+    await call('Page.enable');
+    await call('Page.navigate', { url: origin });
+    let ready = false;
+    for (let i = 0; i < 100; i++) {
+      await wait(100);
+      if (await evaluate('Boolean(document.querySelector("[data-action=enter-guest]"))')) {
+        await evaluate('document.querySelector("[data-action=enter-guest]").click(); true');
+      }
+      ready = await evaluate('Boolean(document.querySelector("[data-action=choose-deck]"))');
+      if (ready) break;
+    }
+    assert(ready, 'Pantalla inicial');
+
+    // Comprobar móvil 390x844 sin scroll horizontal con el botón Reglas
+    await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Sin overflow horizontal en móvil 390x844');
+
+    // Abrir y cerrar modal de Reglas rápidas
+    await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate('document.getElementById("rules-toggle").click(); true');
+    assert(await evaluate('!document.getElementById("rules-modal").hidden && document.querySelectorAll(".rules-block").length === 6'), 'Modal de reglas rápidas visible con 6 secciones');
+    await evaluate('document.getElementById("rules-modal-close").click(); true');
+    assert(await evaluate('document.getElementById("rules-modal").hidden'), 'Modal de reglas rápidas se cierra');
+
+    // Iniciar partida Humana y probar aviso suave de Ether en fase Inicio
+    await evaluate(`(async () => {
+      document.querySelector('[data-action="choose-deck"][data-id="humanos"]').click();
+      document.querySelector('[data-action="play-deck"]').click();
+      ['astra','darek','kaira'].forEach(id => document.querySelector('[data-action="toggle-team"][data-id="'+id+'"]').click());
+      document.querySelector('[data-action="choose-match-banner"]').click();
+      document.querySelector('[data-action="start-game"]').click();
+      const random = Math.random; Math.random = () => 0;
+      try { document.querySelector('[data-action="turn-order-move"][data-id="Papel"]').click(); }
+      finally { Math.random = random; }
+      await new Promise(r => setTimeout(r, 300));
+      document.querySelector('[data-action="choose-first-player"][data-id="start"]').click();
+      document.querySelector('[data-action="confirm-mulligan"]').click();
+      return true;
+    })()`);
+    await wait(300);
+
+    assert(await evaluate('document.querySelector(".mat-phase-step.current")?.dataset.phase === "inicio"'), 'Inicia en fase Inicio');
+    assert(await evaluate('document.querySelector("[data-action=next-phase]").classList.contains("mat-phase-ether-reminder")'), 'Resaltado de recordatorio de Ether activo');
+    await evaluate('document.querySelector("[data-action=next-phase]").click(); true');
+    assert.equal(await evaluate('document.getElementById("modal-title").textContent'), 'Aún no colocaste Ether este turno');
+    await evaluate('document.querySelector("[data-option=\'0\']").click(); true');
+    assert.equal(await evaluate('document.querySelector(".mat-phase-step.current")?.dataset.phase'), 'inicio', 'Elegir colocar Ether primero mantiene fase Inicio');
+    await evaluate('document.querySelector("[data-action=next-phase]").click(); true');
+    await evaluate('document.querySelector("[data-option=\'1\']").click(); true');
+    assert.equal(await evaluate('document.querySelector(".mat-phase-step.current")?.dataset.phase'), 'preparacion', 'Confirmar avanzar pasa a Preparación');
+
+    const savedMatchKey = 'aethelgate-match-v1';
+    const original = await evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(savedMatchKey)}))`);
+    const resumeButton = 'document.querySelector("[data-action=resume-match]")';
+    const waitFor = async (expression, label) => {
+      for (let attempt = 0; attempt < 120; attempt++) {
+        if (await evaluate(expression)) return;
+        await wait(100);
+      }
+      assert.fail(label);
+    };
+    const loadSavedMatch = async snapshot => {
+      await evaluate(`localStorage.setItem(${JSON.stringify(savedMatchKey)}, ${JSON.stringify(JSON.stringify(snapshot))}); true`);
+      await call('Page.reload');
+      await waitFor(`Boolean(${resumeButton})`, 'El guardado aparece en el selector tras recargar.');
+    };
+    const makeAISnapshot = (phase, response = null) => ({
+      ...structuredClone(original), activeIndex: 1, turn: 4, turnNumber: 4, phase, response
+    });
+
+    await loadSavedMatch(makeAISnapshot('recuperacion'));
+    await evaluate(`(() => {
+      window.resumedPhases = [];
+      new MutationObserver(() => {
+        const phase = document.querySelector('.mat-phase-step.current')?.dataset.phase;
+        if (phase && window.resumedPhases.at(-1) !== phase) window.resumedPhases.push(phase);
+      }).observe(document.getElementById('app'), { childList: true, subtree: true });
+      ${resumeButton}.click();
+      return true;
+    })()`);
+    await waitFor('Boolean(document.querySelector("[data-action=next-phase]")) && document.querySelector(".mat-phase-owner")?.textContent.includes("Turno 5")', 'La IA acaba Recuperación y da paso al turno siguiente.');
+    assert.deepEqual(await evaluate('window.resumedPhases'), ['recuperacion', 'final', 'inicio']);
+
+    const battle = makeAISnapshot('batalla');
+    const [human, ai] = battle.players;
+    const [attacker] = ai.team;
+    const [defender] = human.team;
+    ai.difficulty = 'easy';
+    ai.attacksDeclared = 1;
+    attacker.attackCount = 1;
+    attacker.attacked = true;
+    defender.defendedCount = 1;
+    human.hand = [{ uid: 'resume-cover', cardId: 'cobertura' }];
+    human.reserve = [{ uid: 'resume-ether', cardId: 'dron' }];
+    battle.response = {
+      type: 'attack', attackerSide: 1, attackerId: attacker.id,
+      defenderSide: 0, defenderId: defender.id, phasedDefense: []
+    };
+    await loadSavedMatch(battle);
+    const passResponse = 'document.querySelector("[data-action=resolve-response]")';
+    await evaluate(`${resumeButton}.click(); true`);
+    await waitFor(`Boolean(${passResponse})`, 'El ataque guardado conserva la oportunidad de responder.');
+    await evaluate(`${passResponse}.click(); true`);
+    await waitFor(`(() => {
+      const saved = JSON.parse(localStorage.getItem(${JSON.stringify(savedMatchKey)}));
+      return saved.phase === 'batalla' && saved.players[1].attacksDeclared === 2
+        && saved.response?.attackerId !== ${JSON.stringify(attacker.id)} && Boolean(saved.response?.attackerId);
+    })()`, 'Tras resolver el ataque guardado, la IA continúa con otro atacante en la misma Batalla.');
+    console.log('Reanudación en Edge verificada: Recuperación avanza a Final y un combate pendiente continúa la misma Batalla.');
+
+    console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
+    await cdp('Browser.close');
+    socket.close();
+  } finally {
+    socket?.close();
+    browser?.kill();
+    server.kill();
+  }
+}
+
+(async () => {
+  testCombatPreviewUnit();
+  await testUxInBrowser();
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

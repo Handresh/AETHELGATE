@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('assert/strict');
+const AethelgateEthari=require('./src/factions/ethari.js');
+(async()=>{
+ const r={template:{id:'thaelkora',faction:'Ethari',name:'Thaelkora'},artifacts:[],atkCombat:0},foe={template:{id:'enemy'},artifacts:[],desfase:true};
+ const p={team:[r],reserve:[{},{}],hand:[]},q={team:[foe]};let cost=0;
+ const state={screen:'game',players:[p,q],activeIndex:0,phase:'batalla'};
+ const ethari=AethelgateEthari({state:()=>state,alive:p=>p.team,addLog(){},render(){},scheduleResponsePass(){},showResonantAbility:async()=>true,payThenPlay:async(p,n,deploy)=>{cost=n;await deploy();return true;}});
+ assert(!ethari.canAbility(p,r),'Fuera de combate');
+ state.response={type:'attack',attacker:{owner:p,resonant:r},defender:{owner:q,resonant:foe}};
+ foe.desfase=false;assert(!ethari.canAbility(p,r));foe.desfase=true;
+ p.reserve=[];assert(!ethari.canAbility(p,r));p.reserve=[{},{}];
+ assert(ethari.canAbility(p,r));await ethari.ability(p,r);assert.equal(cost,1);assert.equal(r.atkCombat,1);assert(!ethari.canAbility(p,r),'Una activación por combate');
+ ethari.endCombat(r,foe);r.atkCombat=0;
+ state.response={type:'attack',attacker:{owner:q,resonant:foe},defender:{owner:p,resonant:r}};
+ assert(ethari.canAbility(p,r),'También como defensor y nuevo combate');
+ r.desfase=true;r.desfasePaid=false;await ethari.ability(p,r);assert.equal(cost,2,'Incluye peaje propio de Desfase');assert(r.desfasePaid);
+ ethari.endCombat(r,foe);state.response.cancelled=true;assert(!ethari.canAbility(p,r));
+ console.log('Thaelkora verificada: coste, Desfase rival, ataque y defensa, límite por combate, peaje propio y ataque cancelado.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

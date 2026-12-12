@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AETHELGATE">
+  <title>AETHELGATE · Duelo Táctico de Cartas</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="screens.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/aethelgate.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <script defer src="pwa.js"></script>
+  <script defer src="game-audio.js"></script>
+  <script defer src="card-motion.js"></script>
+  <script defer src="src/data/catalog.js"></script>
+  <script defer src="src/engine/deck-rules.js"></script>
+  <script defer src="src/engine/progression.js"></script>
+  <script defer src="src/engine/series.js"></script>
+  <script defer src="src/engine/net-protocol.js"></script>
+  <script defer src="src/engine/persistence.js"></script>
+  <script defer src="src/engine/chain.js"></script>
+  <script defer src="src/factions/ethari.js"></script>
+  <script defer src="src/engine/combat.js"></script>
+  <script defer src="src/ai/ai.js"></script>
+  <script defer src="src/net/account-client.js"></script>
+  <script defer src="src/net/pvp-client.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <button id="leave-match" class="btn danger match-exit-control" type="button">Salir de la partida</button>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark brand-mark-crystal" aria-hidden="true"><img src="assets/icons/aethelgate-crystal-logo.svg" alt=""></div>
+      <div class="brand-title-wrap">
+        <h1><img class="brand-wordmark" src="assets/icons/aethelgate-wordmark.svg" alt="AETHELGATE" width="853" height="82"></h1>
+      </div>
+      <div class="topbar-right">
+        <span id="account-bar" class="account-bar"><span class="account-badge">MODO DUELO · IA</span></span>
+        <div class="pwa-actions">
+          <button id="stats-toggle" class="topbar-icon-btn" type="button" aria-haspopup="dialog" aria-controls="stats-modal" aria-label="Historial">
+            <span class="topbar-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="topbar-icon-label">Historial</span>
+          </button>
+          <button id="rules-toggle" class="topbar-icon-btn" type="button" aria-haspopup="dialog" aria-controls="rules-modal" aria-label="Reglas">
+            <span class="topbar-icon-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+            <span class="topbar-icon-label">Reglas</span>
+          </button>
+          <button id="pwa-install" class="btn primary topbar-pwa-btn" hidden>Instalar juego</button>
+          <button id="pwa-update" class="btn primary topbar-pwa-btn" hidden>Aplicar actualización</button>
+        </div>
+        <span id="pwa-status" class="pwa-status sr-only" role="status"></span>
+      </div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <footer>AETHELGATE · EDICIÓN LOCAL</footer>
+  </div>
+  <div id="modal" class="modal-backdrop" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal-close" type="button" aria-label="Cerrar" hidden>×</button>
+      <p class="eyebrow">SELECCIÓN</p>
+      <h2 id="modal-title"></h2>
+      <div class="modal-decision">
+        <div class="modal-source-column">
+          <img id="modal-source-card" class="modal-source-card" alt="" hidden>
+          <div id="modal-source-actions" class="modal-source-actions" hidden></div>
+        </div>
+        <div class="modal-decision-choices">
+          <div id="card-gallery-controls" class="card-gallery-controls" hidden><span>Selecciona una carta. Desplázate hacia abajo para ver más.</span></div>
+          <div id="modal-options" class="modal-options"></div>
+          <div id="modal-gallery-actions" class="modal-gallery-actions" hidden></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="card-preview" class="card-preview" hidden>
+    <section class="card-preview-panel" role="dialog" aria-modal="true" aria-labelledby="card-preview-title">
+      <button id="card-preview-close" class="card-preview-close" type="button" aria-label="Cerrar vista de carta">×</button>
+      <p class="eyebrow">ARCHIVO DE CARTA</p>
+      <h2 id="card-preview-title"></h2>
+      <img id="card-preview-image" alt="Carta ampliada">
+    </section>
+  </div>
+  <div id="rules-modal" class="modal-backdrop" hidden>
+    <section class="modal-card rules-modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+      <button id="rules-modal-close" class="modal-close" type="button" aria-label="Cerrar guía de reglas">×</button>
+      <p class="eyebrow">REFERENCIA RÁPIDA</p>
+      <h2 id="rules-modal-title">Reglas de AETHELGATE</h2>
+      <div class="rules-grid">
+        <article class="rules-block">
+          <h3>Objetivo y Escuadra</h3>
+          <p>Elige 3 de 5 Resonantes y 1 Estandarte. Ganas al derrotar al tercer Resonante enemigo (0 INT) o si el rival no puede completar un robo.</p>
+        </article>
+        <article class="rules-block">
+          <h3>Fases del turno</h3>
+          <ul>
+            <li><strong>Inicio:</strong> recuperas Ether agotado, robas 2 cartas (1 en el turno 1) y puedes bajar 1 carta de mano como Ether.</li>
+            <li><strong>Preparación / Recuperación:</strong> canaliza Protocolos Normales o equipa Artefactos. En el turno 1 se pasa de Preparación a Final.</li>
+            <li><strong>Batalla:</strong> desde el turno 2; Recuperación solo ocurre si hubo Batalla.</li>
+            <li><strong>Final:</strong> Quemaduras, fin de Escarcha y descarte hasta 7 cartas.</li>
+          </ul>
+        </article>
+        <article class="rules-block">
+          <h3>Combate (ATK vs DEF)</h3>
+          <ul>
+            <li>Cada Resonante ataca 1 vez por turno; un defensor admite hasta 2 ataques voluntarios por turno.</li>
+            <li><strong>ATK &gt; DEF:</strong> el defensor pierde la diferencia en INT.</li>
+            <li><strong>DEF &gt; ATK:</strong> el atacante recibe el daño de rebote.</li>
+            <li><strong>ATK = DEF:</strong> no hay daño de combate.</li>
+          </ul>
+        </article>
+        <article class="rules-block">
+          <h3>Ether y Derrota</h3>
+          <p>Al caer a 0 INT, el Resonante destruye sus Artefactos y Permanentes, cancela su Protocolo pendiente y pasa boca abajo como 1 Ether disponible inmediato. Los costes pagados no se reembolsan.</p>
+        </article>
+        <article class="rules-block">
+          <h3>Cadena LIFO</h3>
+          <p>Las respuestas alternan prioridad y se resuelven en orden inverso: la última acción añadida a la cadena se procesa primero.</p>
+        </article>
+        <article class="rules-block">
+          <h3>Estados alterados</h3>
+          <ul>
+            <li><strong>Desfase:</strong> dura hasta el final del turno siguiente (N + 1) y cobra +1 Ether en la primera acción relevante de cada turno.</li>
+            <li><strong>Quemadura (máx. 3):</strong> inflige daño directo al final del turno.</li>
+            <li><strong>Escarcha (máx. 3) / Congelado:</strong> −1 ATK por contador hasta el final del turno; con 1 o más contadores el Resonante está <strong>Congelado</strong>.</li>
+            <li><strong>Silenciado:</strong> impide canalizar, cancela pendientes y destruye Permanentes.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </div>
+  <div id="stats-modal" class="modal-backdrop" hidden>
+    <section class="modal-card stats-modal-card" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+      <button id="stats-modal-close" class="modal-close" type="button" aria-label="Cerrar historial y estadísticas">×</button>
+      <p class="eyebrow">REGISTRO LOCAL</p>
+      <h2 id="stats-modal-title">Historial y estadísticas</h2>
+      <div id="stats-modal-body"></div>
+    </section>
+  </div>
+  <div id="packs-modal" class="modal-backdrop" hidden>
+    <section class="modal-card packs-modal-card" role="dialog" aria-modal="true" aria-labelledby="packs-modal-title">
+      <button id="packs-modal-close" class="modal-close" type="button" aria-label="Cerrar cuenta y sobres">×</button>
+      <p class="eyebrow">CUENTA Y SOBRES</p>
+      <h2 id="packs-modal-title">Tu perfil de duelista</h2>
+      <div id="packs-modal-body"></div>
+    </section>
+  </div>
+  <div id="shop-modal" class="modal-backdrop" hidden>
+    <section class="modal-card shop-modal-card" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title">
+      <button id="shop-modal-close" class="modal-close" type="button" aria-label="Cerrar tienda">×</button>
+      <p class="eyebrow">MERCADO ARCANO LOCAL</p>
+      <h2 id="shop-modal-title">Tienda de Etherum</h2>
+      <div id="shop-modal-body"></div>
+    </section>
+  </div>
+</body>
+</html>

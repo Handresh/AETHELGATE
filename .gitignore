@@ -1,0 +1,10 @@
+/.aethelgate-accounts.json*
+/.env
+/.env.*
+*.log
+*.lnk
+*.keystore
+*.jks
+/android/*.apk
+/previews/*
+!/previews/.gitkeep
