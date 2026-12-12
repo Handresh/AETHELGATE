@@ -1426,7 +1426,7 @@
     return rule;
   }
   function hideResonantInSlot(selector){
-    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-counter, .mat-frost-counter)`);
+    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-counter)`);
   }
   function showResonantAbility(p,r,{triggered=false}={}){
     if((r.dead&&!triggered)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
@@ -1891,7 +1891,7 @@
     const count=burnCount(r);
     if(!count||r.dead)return '';
     const label=`Quemadura: ${count} de ${MAX_BURN_COUNTERS} contadores`;
-    return `<span class="mat-burn-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
+    return `<span class="mat-burn-fx" aria-hidden="true"></span><span class="mat-burn-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
   }
   function renderFrostCounter(r){
     const count=frostCount(r);
