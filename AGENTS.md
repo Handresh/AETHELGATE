@@ -26,7 +26,8 @@
 
 - Cuando cambien archivos servidos por la aplicación web (`index.html`, estilos, scripts raíz, `src/`, `assets/`), actualiza `WORKER_RELEASE` en `sw.js` si corresponde y regenera `precache-manifest.js` ejecutando `node prepare-pwa.cjs`.
 - Para generar o actualizar el APK local de Android, ejecuta `powershell -ExecutionPolicy Bypass -File android/build.ps1` y verifica la firma y el contenido actualizado del paquete.
-- Trata el empaquetado local (PWA y APK) por separado de cualquier publicación en un destino remoto. No realices commits, push ni despliegues remotos sin autorización expresa del usuario.
+- Al completar y verificar cambios solicitados, publícalos en el repositorio oficial `Handresh/AETHELGATE`. El usuario dio autorización permanente para realizar los commits y el push necesarios. Actualiza GitHub Pages cuando cambien los recursos de la edición web y verifica el resultado público. Respeta cualquier indicación posterior de mantener un cambio local.
+- Empaqueta y verifica el APK local por separado. La publicación del código y de GitHub Pages no incluye subir el APK.
 
 ## Trabajo con subagentes
 

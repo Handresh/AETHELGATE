@@ -99,6 +99,19 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await evaluate('Promise.all([...document.querySelectorAll(".setup-card-face")].map(img=>img.decode()))');
     assert.equal(await evaluate('document.querySelectorAll(\'.squad-panel [data-action="preview-card"]\').length'),0,'La selección de escuadra no muestra "Ver carta completa"');
     assert(await evaluate('document.querySelectorAll(".setup-card-face").length===6&&[...document.querySelectorAll(".setup-card-face")].every(img=>img.naturalWidth>0)'), 'Se muestran cinco Resonantes y un Estandarte Ethari cargados');
+    for (const [width, height] of [[722, 332], [640, 300], [844, 390], [1280, 900]]) {
+      await viewport(width, height, width < 1000);
+      const cards = await evaluate(`[...document.querySelectorAll(".squad-panel .resonant-choice")].map(button => {
+        const img = button.querySelector("img"), frame = button.getBoundingClientRect();
+        const card = img.getBoundingClientRect(), badge = button.querySelector(".selected-ribbon").getBoundingClientRect();
+        const fits = getComputedStyle(img).objectFit === "contain" && card.height > 45 &&
+          card.top >= frame.top && card.left >= frame.left && card.right <= frame.right &&
+          badge.top >= card.bottom && badge.left >= frame.left && badge.right <= frame.right &&
+          badge.bottom <= frame.bottom;
+        return { fits, cardHeight: card.height, frameHeight: frame.height, badgeOverflow: badge.bottom - frame.bottom };
+      })`);
+      assert(cards.length === 6 && cards.every(card => card.fits), `Cartas completas con indicadores separados en ${width}×${height}: ${JSON.stringify(cards)}`);
+    }
     console.log('Escuadra Ethari sin conexión: cinco Resonantes, Estandarte y estadísticas cargados.');
     if(process.env.AETHELGATE_SCREENSHOT){
       const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});

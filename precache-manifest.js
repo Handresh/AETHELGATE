@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "99ef8abd0e91ff38";
+self.AETHELGATE_VERSION = "f61dfd36be564f65";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
