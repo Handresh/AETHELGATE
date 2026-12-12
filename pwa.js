@@ -39,7 +39,7 @@
     return;
   }
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (applyingUpdate) location.reload();
+    if (applyingUpdate) installWindow.location.reload();
   });
   const showUpdate = () => {
     if (!navigator.serviceWorker.controller || !(registration?.waiting || installedUpdate)) return false;
@@ -77,8 +77,13 @@
     } finally {
       checking = false; }
   }
-  window.addEventListener('focus', () => {
+  const checkAfterReturn = () => {
     if (Date.now() - lastCheck > 15000) checkForUpdate();
+  };
+  installWindow.addEventListener('focus', checkAfterReturn);
+  installWindow.addEventListener('pageshow', checkAfterReturn);
+  installWindow.document.addEventListener('visibilitychange', () => {
+    if (!installWindow.document.hidden) checkAfterReturn();
   });
   window.addEventListener('load', async () => {
     try {
