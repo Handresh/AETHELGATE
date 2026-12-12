@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "aaf19900efea172f";
+self.AETHELGATE_VERSION = "39a0b66fbedac196";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -111,6 +111,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/illustrations/victory-bg.webp",
   "./assets/illustrations/victory-emblem.webp",
   "./assets/stardust.svg",
+  "./assets/stun.webp",
   "./card-motion.js",
   "./game-audio.js",
   "./index.html",

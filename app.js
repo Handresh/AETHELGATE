@@ -1426,7 +1426,7 @@
     return rule;
   }
   function hideResonantInSlot(selector){
-    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-fx, .mat-frost-counter)`);
+    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-fx, .mat-frost-counter, .mat-stun-fx, .mat-stun-chip)`);
   }
   function showResonantAbility(p,r,{triggered=false}={}){
     if((r.dead&&!triggered)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
@@ -2926,7 +2926,12 @@
         const block=[...combatFX].reverse().find(f=>f.kind==='block'&&matches(f.target)&&f.end>Date.now());
         const defeatFX=combatFX.some(f=>f.kind==='defeat'&&matches(f.target)&&f.end>Date.now());
         const attacking=combatFX.some(f=>f.kind==='declare'&&matches(f.attacker)&&f.end>Date.now());
-        const stats=`${renderBurnCounter(r)}${renderFrostCounter(r)}<span class="mat-res-stats">
+        const stun=combatFX.find(f=>f.kind==='stun'&&matches(f.target)&&f.end>Date.now());
+        const stunned=r.stunnedUntil&&!r.dead;
+        const stunFX=stunned
+          ? `<span class="mat-stun-fx" aria-hidden="true">${stun? `<span class="mat-stun-impact" style="animation-delay:${stun.start-Date.now()}ms"></span>`:''}</span><span class="mat-stun-chip">Aturdido</span>`
+          : '';
+        const stats=`${renderBurnCounter(r)}${renderFrostCounter(r)}${stunFX}<span class="mat-res-stats">
           ${[['attack','Ataque',atkNow(r)],['defense','Defensa',defNow(r)]].map(([kind,label,value])=>
             `<svg class="mat-stat-orb mat-stat-${kind}" viewBox="0 0 48 48" role="img" aria-label="${label}: ${value}">
               <circle class="mat-stat-shell" cx="24" cy="24" r="22"/>
