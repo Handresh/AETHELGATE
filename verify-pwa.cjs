@@ -99,8 +99,13 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await evaluate('Promise.all([...document.querySelectorAll(".setup-card-face")].map(img=>img.decode()))');
     assert.equal(await evaluate('document.querySelectorAll(\'.squad-panel [data-action="preview-card"]\').length'),0,'La selección de escuadra no muestra "Ver carta completa"');
     assert(await evaluate('document.querySelectorAll(".setup-card-face").length===6&&[...document.querySelectorAll(".setup-card-face")].every(img=>img.naturalWidth>0)'), 'Se muestran cinco Resonantes y un Estandarte Ethari cargados');
-    for (const [width, height] of [[722, 332], [640, 300], [844, 390], [1280, 900]]) {
+    for (const [width, height] of [[722, 332], [640, 300], [568, 268], [844, 390], [1280, 900]]) {
       await viewport(width, height, width < 1000);
+      const footerFits = await evaluate(`[...document.querySelectorAll('.squad-panel .setup-footer button')].every(button => {
+        const r = button.getBoundingClientRect();
+        return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+      })`);
+      assert(footerFits, `Acciones inferiores de escuadra visibles en ${width}×${height}`);
       const cards = await evaluate(`[...document.querySelectorAll(".squad-panel .resonant-choice")].map(button => {
         const img = button.querySelector("img"), frame = button.getBoundingClientRect();
         const card = img.getBoundingClientRect(), badge = button.querySelector(".selected-ribbon").getBoundingClientRect();
