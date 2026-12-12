@@ -264,7 +264,7 @@ function createAccountStore(options = {}) {
     if (user.starterFaction) {
       throw new StoreError(409, 'STARTER_ALREADY_CHOSEN', 'Tu cuenta ya eligió su facción inicial.');
     }
-    const deck = Catalog.DECKS.find(d => d.id === factionId && d.ready);
+    const deck = Catalog.DECKS.find(d => d.id === factionId && d.ready && !d.localOnly);
     const starterResonants = STARTER_RESONANTS[factionId];
     if (!deck || !starterResonants || starterResonants.length !== 3) {
       throw new StoreError(400, 'INVALID_FACTION', 'La facción elegida aún no está disponible como deck inicial.');
@@ -405,7 +405,7 @@ function createAccountStore(options = {}) {
 
   function saveDeck(token, deckId, deckConfig) {
     const user = requireUser(token);
-    const deck = Catalog.DECKS.find(d => d.id === deckId && d.ready);
+    const deck = Catalog.DECKS.find(d => d.id === deckId && d.ready && !d.localOnly);
     if (!deck) throw new StoreError(400, 'INVALID_DECK', 'Facción inválida o aún no disponible.');
     if (!deckConfig || typeof deckConfig !== 'object' || Array.isArray(deckConfig)) {
       throw new StoreError(400, 'INVALID_DECK', 'Configuración de deck inválida.');
@@ -456,7 +456,7 @@ function createAccountStore(options = {}) {
   }
 
   function buildShopCatalog() {
-    const readyDecks = Catalog.DECKS.filter(d => d.ready);
+    const readyDecks = Catalog.DECKS.filter(d => d.ready && !d.localOnly);
     const packs = readyDecks.map(deck => ({
       id: deck.id,
       faction: deck.id,
@@ -541,7 +541,7 @@ function createAccountStore(options = {}) {
 
   function buyPack(token, factionId) {
     const user = requireUser(token);
-    const deck = Catalog.DECKS.find(d => d.id === factionId && d.ready);
+    const deck = Catalog.DECKS.find(d => d.id === factionId && d.ready && !d.localOnly);
     if (!deck) {
       throw new StoreError(400, 'INVALID_FACTION', 'La facción elegida no tiene sobres disponibles en la tienda.');
     }

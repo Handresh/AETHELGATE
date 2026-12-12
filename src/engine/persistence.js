@@ -110,6 +110,9 @@
           defCombat: r.defCombat || 0,
           abilityUsed: Boolean(r.abilityUsed),
           damageThisTurn: r.damageThisTurn || 0,
+          tookDamageLastTurn: Boolean(r.tookDamageLastTurn),
+          bleedCounters: r.bleedCounters || 0,
+          stunnedUntil: r.stunnedUntil || 0,
           doubleAttack: Boolean(r.doubleAttack),
           extraAttack: r.extraAttack || 0,
           nextDiscount: r.nextDiscount || 0,
@@ -137,6 +140,7 @@
             uid: a.uid,
             cardId: a.cardId,
             used: Boolean(a.used),
+            drkonicUsedTurn: a.drkonicUsedTurn ?? null,
             recoveryUsed: Boolean(a.recoveryUsed),
             discountUsed: Boolean(a.discountUsed)
           }))
@@ -194,6 +198,9 @@
             defCombat: sr.defCombat || 0,
             abilityUsed: Boolean(sr.abilityUsed),
             damageThisTurn: sr.damageThisTurn || 0,
+            tookDamageLastTurn: Boolean(sr.tookDamageLastTurn),
+            bleedCounters: sr.bleedCounters || 0,
+            stunnedUntil: sr.stunnedUntil || 0,
             doubleAttack: Boolean(sr.doubleAttack),
             extraAttack: sr.extraAttack || 0,
             nextDiscount: sr.nextDiscount || 0,
@@ -221,6 +228,7 @@
               uid: a.uid,
               cardId: a.cardId,
               used: Boolean(a.used),
+              drkonicUsedTurn: a.drkonicUsedTurn ?? null,
               recoveryUsed: Boolean(a.recoveryUsed),
               discountUsed: Boolean(a.discountUsed)
             })) : []

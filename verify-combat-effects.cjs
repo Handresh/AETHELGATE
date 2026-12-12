@@ -95,8 +95,30 @@ async function checkRedirectClearsFormerDefender() {
   assert.equal(context.state.response.preventRemaining, 0);
 }
 
+async function checkDrkonicBattleArtifacts() {
+  for (const id of ['dagas-dobles', 'lanza-llameante', 'gran-martillo-de-guerra']) {
+    const attacker = makeResonant('attacker', [{ cardId: id }]);
+    attacker.template.atk = 6;
+    const defender = { ...makeResonant('defender'), int: 15 };
+    const state = { screen: 'game', turnNumber: 4, players: [{ team: [attacker] }, { team: [defender] }] };
+    const combat = createCombat({
+      state, ethari: { damage: async (_, damage) => damage, endCombat: () => {} },
+      applyDamage: (target, damage) => { target.int -= damage; }
+    });
+    const expected = id === 'dagas-dobles' ? { bleedCounters: 1 } :
+      id === 'lanza-llameante' ? { burnCounters: 1 } : { stunnedUntil: 5 };
+    await combat.resolveCombat(attacker, defender);
+    for (const [key, value] of Object.entries(expected)) assert.equal(defender[key], value, id);
+    assert.equal(attacker.artifacts[0].drkonicUsedTurn, 4);
+    await combat.resolveCombat(attacker, defender);
+    for (const [key, value] of Object.entries(expected)) assert.equal(defender[key], value, 'Una vez por turno');
+    assert.equal(defender.int, 9);
+  }
+}
+
 (async () => {
   await checkVisorGuanteletesOrder();
   await checkRedirectClearsFormerDefender();
+  await checkDrkonicBattleArtifacts();
   console.log('Combate verificado: Visor Térmico muestra y mueve la carta correcta tras Guanteletes; la redirección limpia los bonos del defensor anterior y transfiere la penalización de Nyra.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

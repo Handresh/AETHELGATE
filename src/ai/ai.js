@@ -128,7 +128,7 @@
         }
       }
 
-      const protector = alive(ai).find(ally => ally.template.id === 'darek' && !ally.abilityUsed);
+      const protector = alive(ai).find(ally => ally.template.id === 'darek' && !ally.stunnedUntil && !ally.abilityUsed);
       if (stillActive() && protector && shouldDefend() && ethari.payAction(ai, protector, 1)) {
         if (!await showResonantAbility(ai, protector) || S() !== match || match.screen !== 'game') return false;
         protector.abilityUsed = true;
@@ -341,7 +341,7 @@
         await aiPause();
         if (!isCurrentAITurn(p)) return;
         const budget = aiPreparationBudget(p);
-        const kaira = alive(p).find(r => r.template.id === 'kaira' && r.artifacts.length && !r.abilityUsed);
+        const kaira = alive(p).find(r => r.template.id === 'kaira' && !r.stunnedUntil && r.artifacts.length && !r.abilityUsed);
         if (kaira && p.deck.length && p.hand.length < 6 && budget >= ethari.costAction(p, kaira, 1)) {
           ethari.payAction(p, kaira, 1);
           if (!await showResonantAbility(p, kaira)) return;

@@ -85,6 +85,25 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     await evaluate('document.querySelector("[data-action=choose-match-banner]").click();true');
     await evaluate(`(async()=>{['astra','darek','kaira'].forEach(id=>document.querySelector('[data-action="toggle-team"][data-id="'+id+'"]').click());document.querySelector('[data-action="start-game"]').click();const random=Math.random;Math.random=()=>0;try{document.querySelector("[data-action=turn-order-move][data-id=Papel]").click();}finally{Math.random=random;}await new Promise(resolve=>setTimeout(resolve,300));document.querySelector("[data-action=choose-first-player][data-id=start]").click();return true})()`);
     assert(await evaluate('!!document.querySelector("[data-action=confirm-mulligan]")'));
+    await call('Page.reload');
+    await until('!!document.querySelector("[data-action=choose-deck]")');
+    await evaluate('document.querySelector("[data-action=choose-deck][data-id=drkonic]").click();true');
+    assert(await evaluate('document.querySelector(".deck-totals").textContent.includes("50/50")'));
+    await evaluate(`(async()=>{
+      document.querySelector('[data-action=play-deck]').click();
+      if(document.querySelector('[data-action=choose-match-banner]'))throw Error('Los Drkónics juegan sin Estandarte');
+      for(const id of ['ashira','nyrak','rhazak']) document.querySelector('[data-action=toggle-team][data-id='+id+']').click();
+      document.querySelector('[data-action=start-game]').click();
+      const random=Math.random;
+      Math.random=()=>0;
+      try{document.querySelector('[data-action=turn-order-move][data-id=Papel]').click();}finally{Math.random=random;}
+      await new Promise(resolve=>setTimeout(resolve,350));
+      document.querySelector('[data-action=choose-first-player][data-id=start]').click();
+      document.querySelector('[data-action=confirm-mulligan]').click();
+      return true;
+    })()`);
+    await until('!!document.querySelector(".mat-board[data-player-faction=drkonic]")');
+    console.log('Drkónics: mazo de 50 cartas y partida sin Estandarte verificados.');
     console.log('Gestor verificado en Edge: cuatro tipos, edición de cantidades, validación de 50 cartas, persistencia tras recarga e inicio de partida.');
     await cdp('Browser.close');socket.close();
   }finally{socket?.close();browser?.kill();if(server.listening)server.close();server.closeAllConnections();}

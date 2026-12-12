@@ -51,7 +51,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
 
   function validatePlayerLoadout(payload = {}) {
     const deckId = String(payload.deckId || '');
-    const deck = DECKS.find(d => d.id === deckId && d.ready);
+    const deck = DECKS.find(d => d.id === deckId && d.ready && !d.localOnly);
     if (!deck) return { ok: false, code: 'INVALID_DECK', message: 'La facción elegida no está disponible para duelos PvP.' };
 
     const team = Array.isArray(payload.team) ? payload.team.slice() : [];
