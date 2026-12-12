@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (document.documentElement.classList.contains('landscape-host')) return;
 
   const {
     RESONANTS, ETHARI_RESONANTS, DRKONIC_RESONANTS, ALL_RESONANTS,
