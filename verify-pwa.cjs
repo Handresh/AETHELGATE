@@ -175,6 +175,20 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert.equal(await visible('.app-shell'), false);
     assert(await inside('w.innerWidth > w.innerHeight && getComputedStyle(frame).transform !== "none"'));
     assert(await inside('!(d.querySelector(".rotate-device")) && !document.querySelector(".rotate-device")'));
+    for (const [width, height] of [[722,340],[640,300],[568,268],[844,390],[390,844]]) {
+      await viewport(width,height,true);
+      await wait(120);
+      const covers = await inside(`[...d.querySelectorAll('.deck-choice')].map(card => {
+        const img = card.querySelector('.deck-art img');
+        const box = card.getBoundingClientRect(), art = img.getBoundingClientRect();
+        const lore = card.querySelector('.deck-choice-lore').getBoundingClientRect();
+        return w.getComputedStyle(img).objectFit === 'contain' && img.naturalWidth > 0 &&
+          art.height >= 55 && art.left >= box.left && art.right <= box.right &&
+          art.bottom <= card.querySelector('.deck-choice-heading').getBoundingClientRect().top &&
+          lore.bottom <= box.bottom && box.bottom <= w.innerHeight;
+      })`);
+      assert.deepEqual(covers,[true,true,true],`Facciones completas en ${width}×${height}`);
+    }
     const tap = await inside(`(() => {
       const button = d.querySelector('[data-action=resume-match]').getBoundingClientRect();
       const rotated = frame.getBoundingClientRect();

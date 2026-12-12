@@ -26,6 +26,18 @@
         frame.src = location.href;
         document.body.append(frame);
       }, { once: true });
+    } else if (window.visualViewport) {
+      // El marco puede ser más alto que la zona visible con las barras del teléfono.
+      const viewport = window.frameElement?.classList.contains('landscape-game')
+        ? window.parent.visualViewport : window.visualViewport;
+      const fitSelection = () => {
+        if (viewport.scale !== 1 || !viewport.height) return;
+        const height = window.frameElement?.classList.contains('landscape-game')
+          ? Math.min(viewport.width, viewport.height) : viewport.height;
+        document.documentElement.style.setProperty('--visible-height', Math.floor(height) + 'px');
+      };
+      viewport.addEventListener('resize', fitSelection);
+      fitSelection();
     }
   </script>
   <script defer src="pwa.js"></script>
