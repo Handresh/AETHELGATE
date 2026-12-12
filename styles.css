@@ -2110,6 +2110,48 @@ body.in-squad-setup main { padding: 8px; }
   box-shadow: 0 0 7px #ff792969; pointer-events: none;
 }
 .mat-opponent-field > .mat-burn-counter { left: auto; top: auto; right: 4%; bottom: 4%; }
+.mat-frost-fx {
+  --frost-ice: url("assets/frost-1.webp");
+  --frost-vapor-opacity: .85;
+  position: absolute;
+  /* Place the WebP margins outside the card so the vapor can drift upward. */
+  inset: -27.2% -23.53%;
+  z-index: 3;
+  pointer-events: none;
+}
+.mat-frost-fx[data-frost="2"] {
+  --frost-ice: url("assets/frost-2.webp");
+  --frost-vapor-opacity: 1;
+}
+.mat-frost-fx[data-frost="3"] {
+  --frost-ice: url("assets/frost-3.webp");
+  --frost-vapor-opacity: 1;
+}
+.mat-frost-fx::before,
+.mat-frost-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.mat-frost-fx::before {
+  background-image: var(--frost-ice);
+  animation: mat-frost-shimmer 3s ease-in-out infinite;
+}
+.mat-frost-fx::after {
+  background-image: url("assets/frost-vapor.webp");
+  opacity: var(--frost-vapor-opacity);
+}
+@keyframes mat-frost-shimmer {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mat-frost-fx::before { animation: none; }
+  .mat-frost-fx::after { content: none; background-image: none; }
+}
 .mat-frost-counter {
   position: absolute; left: calc(4% + clamp(13px, 2.2cqw, 25px) + 3px); top: 4%; z-index: 6;
   display: grid; place-items: center; width: clamp(13px, 2.2cqw, 25px); aspect-ratio: 1;
