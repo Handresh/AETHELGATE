@@ -213,6 +213,20 @@ async function testImmutableDuringResolution() {
 }
 
 (async () => {
+  const state = {};
+  const scenes = [];
+  const chain = createChain({ state, presentChain: links => scenes.push(links) });
+  await chain.presentCounter('sello-desfase', true);
+  assert.deepEqual(scenes[0].map(link => [link.cardId, !!link.cancelled]), [
+    ['contrafase', false], ['interferencia', true], ['sello-desfase', false]
+  ]);
+  state.response = { type: 'attack' };
+  chain.recordResponse('darek');
+  await chain.presentCounter('sello-desfase', false);
+  assert.equal(scenes.length, 1, 'Una respuesta anidada espera al cierre del ataque');
+  assert.deepEqual(state.response.links.map(link => [link.cardId, link.cancelled]), [
+    ['darek', false], ['sello-desfase', true], ['interferencia', false]
+  ]);
   await testLifoThreeLinks();
   await testChannelRetentionAndNonRefundableCosts();
   await testDefeatSilenceAndPermanentDestruction();

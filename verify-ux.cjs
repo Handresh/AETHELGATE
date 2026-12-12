@@ -219,6 +219,19 @@ async function testUxInBrowser() {
     })()`, 'Tras resolver el ataque guardado, la IA continúa con otro atacante en la misma Batalla.');
     console.log('Reanudación en Edge verificada: Recuperación avanza a Final y un combate pendiente continúa la misma Batalla.');
 
+    await loadSavedMatch(battle);
+    await evaluate(`${resumeButton}.click(); true`);
+    const coverage = 'document.querySelector(".mat-response-card [data-id=resume-cover]")';
+    await waitFor(`Boolean(${coverage})`, 'Cobertura disponible al reanudar');
+    await evaluate(`${coverage}.click(); true`);
+    const channel = 'document.querySelector("[data-action=choose-resonant]")';
+    await waitFor(`Boolean(${channel})`, 'Canalizador para Cobertura');
+    await evaluate(`${channel}.click(); true`);
+    await waitFor('document.querySelectorAll(".lifo-link").length === 2', 'La respuesta genera dos eslabones');
+    assert.equal(await evaluate('document.querySelector(".lifo-art").alt'), 'Cobertura Reactiva');
+    await evaluate('document.querySelector(".lifo-scene").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); true');
+    await waitFor('!document.querySelector(".lifo-scene")', 'Un toque omite la animación');
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();

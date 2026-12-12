@@ -384,7 +384,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
     };
   }
 
-  function broadcastRoom(room) {
+  function broadcastRoom(room, resolvedChain) {
     refreshTimers(room);
     const serverNow = Date.now();
     for (let seat = 0; seat < 2; seat++) {
@@ -407,6 +407,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
         : null;
       ws.sendJson({
         type: 'ROOM_STATE',
+        resolvedChain,
         code: room.code,
         roomStatus: room.status,
         seatIndex: seat,
@@ -647,7 +648,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
     broadcastRoom(room);
   }
 
-  function resolveCombatNow(room) {
+  function resolveCombatNow(room, resolvedChain) {
     const resp = room.state.response;
     if (!resp || resp.type !== 'attack') {
       room.state.response = null;
@@ -715,7 +716,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
       room.state.phase = 'recuperacion';
       addLog(room, 'Fase Recuperación.');
     }
-    broadcastRoom(room);
+    broadcastRoom(room, resolvedChain);
   }
 
   function queueAttackResponse(room, link) {
@@ -735,10 +736,16 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
         return;
       }
       room.state.busy = true;
-      await result;
+      const links = await result;
       if (room.state.response !== resp) return;
       room.state.busy = false;
-      resolveCombatNow(room);
+      const resolvedChain = links.length > 1 ? links.map(link => ({
+        type: link.type,
+        cardId: link.type === 'attack' ? resp.attacker.resonant.template.id : link.cardId,
+        cancelled: link.type === 'attack' ? !!(resp.cancelled || room.state.battleCancelledTurn === room.state.turnNumber ||
+          resp.attacker.resonant.dead || resp.defender.resonant.dead) : link.cancelled
+      })) : undefined;
+      resolveCombatNow(room, resolvedChain);
       return;
     }
     room.state.response = null;
@@ -1137,7 +1144,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
           const art = def.artifacts.find(a => a.cardId === 'escudo-cinetico' && !a.used);
           if (art && payAction(room, p, def, 1)) {
             art.used = true;
-            queueAttackResponse(room, { type: 'ability', owner: p, resolve() {
+            queueAttackResponse(room, { type: 'ability', cardId: action.kind, owner: p, resolve() {
               def.defCombat += 1;
               addLog(room, `${p.name} activa Escudo Cinético (+1 DEF).`, 'good');
             } });
@@ -1149,7 +1156,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
           const darek = alive(p).find(r => r.template.id === 'darek' && !r.abilityUsed);
           if (darek && payAction(room, p, darek, 1)) {
             darek.abilityUsed = true;
-            queueAttackResponse(room, { type: 'ability', owner: p, resolve() {
+            queueAttackResponse(room, { type: 'ability', cardId: action.kind, owner: p, resolve() {
               def.defCombat += def.artifacts.length ? 2 : 1;
               addLog(room, `Darek protege a ${def.template.name}.`, 'good');
             } });

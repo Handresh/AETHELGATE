@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "05975e538efd811e";
+self.AETHELGATE_VERSION = "13e67786553c991e";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -106,6 +106,7 @@ self.AETHELGATE_ASSETS = [
   "./pwa.js",
   "./screens.css",
   "./src/ai/ai.js",
+  "./src/chain-fx.js",
   "./src/data/catalog.js",
   "./src/engine/chain.js",
   "./src/engine/combat.js",

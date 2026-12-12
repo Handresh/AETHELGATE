@@ -17,6 +17,9 @@
   } catch {}
 
   const cues = {
+    chainPulse: [{ frequency: 147, end: 74, length: .21, volume: .14, wave: 'triangle' }, { frequency: 587, end: 880, length: .17, volume: .07 }, { frequency: 1175, delay: .06, length: .32, volume: .04 }],
+    chainBreak: [{ frequency: 740, end: 92, length: .28, volume: .085, wave: 'triangle' }, { frequency: 1245, end: 185, length: .19, volume: .05 }],
+    chainFinal: [{ frequency: 125, end: 37, length: .64, volume: .19, wave: 'triangle' }, ...[294,440,587,880,1175].map((frequency,i) => ({ frequency, delay: i*.036, length: .74, volume: .065/(1+i*.4) }))],
     select:     [{ frequency: 740, end: 587, length: .085, volume: .055, attack: .003 }, { frequency: 294, length: .12, volume: .05, wave: 'triangle' }],
     move:       [{ frequency: 240, end: 132, length: .085, volume: .038, wave: 'triangle' }],
     ether:      [{ frequency: 440, end: 587, length: .22, volume: .078 }, { frequency: 880, length: .34, volume: .038, delay: .062 }, { frequency: 1318, length: .4, volume: .022, delay: .09 }],
@@ -46,6 +49,7 @@
 
   // Duración, volumen, barrido de frecuencias y ataque del ruido filtrado.
   const textures = {
+    chainPulse: [.18,.22,5400,620,.006], chainBreak: [.32,.32,7400,390,.005], chainFinal: [.68,.38,4100,160,.015],
     move: [.135,.082,4800,850,.025], select: [.045,.075,3100,1400,.002],
     windup: [.425,.17,270,3800,.32], strike: [.23,.51,5600,290,.003],
     hit: [.155,.31,2700,380,.003], defeat: [.68,.33,4200,120,.022],

@@ -218,6 +218,15 @@ async function verifyPvpResponsePriority() {
     assert.equal(opponent.team[0].channel, null);
     assert.ok(caster.discard.some(card => card.uid === 'coverage-test'));
     assert.ok(opponent.discard.some(card => card.uid === 'seal-test'));
+    for (const client of [attacker, defender]) {
+      const events = client.messages.filter(m => m.resolvedChain);
+      assert.equal(events.length, 1);
+      assert.deepEqual(events[0].resolvedChain, [
+        {type:'protocol',cardId:'cobertura',cancelled:false},
+        {type:'protocol',cardId:'sello-desfase',cancelled:false},
+        {type:'attack',cardId:'astra',cancelled:false}
+      ]);
+    }
     const effects = room.state.logs.map(log => log.message);
     const sealIndex = effects.findIndex(message => message.includes('entra en Desfase'));
     const coverageIndex = effects.findIndex(message => message.includes('obtiene DEF adicional'));

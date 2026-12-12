@@ -212,6 +212,19 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       if (height <= 390) assert(geometry.width >= (height - 12) * 1.2, 'Tablero ampliado en horizontal');
     }
     await viewport(844, 390, true);
+    const frames = await inside(`(async () => {
+      const frames = [];
+      const observer = new w.MutationObserver(() => {
+        const label = d.querySelector('.lifo-name')?.textContent;
+        if (label && !frames.includes(label)) frames.push(label);
+      });
+      observer.observe(d.body, { childList: true, subtree: true });
+      await w.Aethelgate.playChain([{cardId:'contrafase'}, {cardId:'interferencia',cancelled:true}, {cardId:'sello-desfase'}]);
+      observer.disconnect();
+      return {frames, cleared: !d.querySelector('.lifo-scene'), reduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches};
+    })()`);
+    assert(frames.cleared && frames.frames.at(-1)?.includes('2 ×'), 'Cierre y cancelación visibles sin conexión');
+    if (!frames.reduced) assert.deepEqual(frames.frames.slice(0,2), ['Contrafase','Interferencia Direccional']);
     const phaseTap = await inside(`(() => {
       const button = d.querySelector('[data-action="next-phase"]').getBoundingClientRect();
       return { x: button.left + button.width / 2, y: button.top + button.height / 2 };
