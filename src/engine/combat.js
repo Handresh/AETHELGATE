@@ -37,6 +37,19 @@
     const frostCount = r => Math.min(MAX_FROST_COUNTERS, r.frostCounters ?? 0);
     const isFrozen = r => Boolean(r && !r.dead && frostCount(r) >= 1);
 
+    function drkoniaSwordBonus(holder, opponent) {
+      const template = opponent?.template;
+      if (!template) return 0;
+      const qualifies = template.faction === 'Ethari' || template.faction === 'Humano' ||
+        (!template.faction && Catalog.RESONANTS.some(r => r.id === template.id));
+      return qualifies ? 2 * (holder.artifacts || []).filter(a => a.cardId === 'espada-de-drkonia').length : 0;
+    }
+
+    function reportDrkoniaSword(holder, opponent) {
+      const bonus = drkoniaSwordBonus(holder, opponent);
+      if (bonus) addLog(`Espada de Drkonia: ${holder.template.name} obtiene +${bonus} ATK durante este combate.`, 'good');
+    }
+
     function addBurnCounter(r) {
       if (r.dead || burnCount(r) >= MAX_BURN_COUNTERS) return;
       r.burnCounters = burnCount(r) + 1;
@@ -275,7 +288,7 @@
         const cards = defender.desfase ? p.discard.slice() : [];
         if (!sword || !cards.length) return resolveAttackTarget(p, attacker, defender, options);
         if (p.isAI) {
-          const baseDamage = Math.max(0, atkNow(attacker) - defNow(defender));
+          const baseDamage = Math.max(0, atkNow(attacker, defender) - defNow(defender));
           const shouldUse = baseDamage === 0 || baseDamage + 1 >= defender.int;
           if (!shouldUse) return resolveAttackTarget(p, attacker, defender, options);
           const chosen = cards.slice().sort((a, b) => cardTemplate(b.cardId).cost - cardTemplate(a.cardId).cost)[0];
@@ -438,6 +451,8 @@
           try { impactPlayed = await animateAttack(attacker, defender); }
           finally { match.cardSequence = false; }
           if (S() !== match || match.screen !== 'game') return;
+          reportDrkoniaSword(attacker, defender);
+          reportDrkoniaSword(defender, attacker);
           const a = atkNow(attacker, defender), d = defNow(defender);
           let damage = 0, target = null;
           if (a > d) { damage = await ethari.damage(attacker, a - d); target = defender; }
@@ -501,7 +516,7 @@
       const owner = match.players.find(p => p.team.includes(rhazak));
       if (!owner || rhazak.dead || rhazak.stunnedUntil || target.dead || match.battleCancelledTurn === match.turnNumber) return;
       const activate = owner.isAI
-        ? atkNow(rhazak) > defNow(target)
+        ? atkNow(rhazak, target) > defNow(target)
         : await new Promise(resolve => ask('Rhazak: ¿contraatacar?', [
           { label: 'No activar' },
           { label: 'Contraatacar', detail: `Rhazak atacará a ${target.template.name}; no consume su ataque normal.` }
@@ -516,6 +531,8 @@
       try { impactPlayed = await animateAttack(rhazak, target); }
       finally { match.cardSequence = false; }
       if (S() !== match || match.screen !== 'game' || rhazak.dead || target.dead) return;
+      reportDrkoniaSword(rhazak, target);
+      reportDrkoniaSword(target, rhazak);
       const attack = atkNow(rhazak, target), defense = defNow(target);
       let damage = 0, source = null, recipient = null;
       if (attack > defense) { damage = await ethari.damage(rhazak, attack - defense); source = rhazak; recipient = target; }
@@ -559,7 +576,7 @@
       MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
       addBurnCounter, addFrostCounter, clearEndTurnFrost, resolveEndTurnBurns,
       declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack,
-      applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat
+      applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat, drkoniaSwordBonus
     };
   }
 

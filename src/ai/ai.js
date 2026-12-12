@@ -88,7 +88,7 @@
       let r = response?.defender?.resonant || defender;
       const hammerBonus = () => attacker.artifacts.filter(a => a.cardId === 'martillo-ethari' && !a.used).length;
       const incomingDamage = () => {
-        const diff = atkNow(attacker) - defNow(r);
+        const diff = atkNow(attacker, r) - defNow(r);
         return diff > 0 ? diff + hammerBonus() : 0;
       };
       const isLethal = () => incomingDamage() >= r.int;
@@ -118,7 +118,7 @@
         const aethyr = alive(ai).find(ally => ally !== r && ally.template.id === 'aethyr' && !ally.abilityUsed && ethari.canAbility?.(ai, ally));
         if (aethyr) {
           const aethyrDef = Math.max(0, defNow(aethyr) - (response.nyraPenalty ? 1 : 0));
-          const aethyrDiff = atkNow(attacker) - aethyrDef;
+          const aethyrDiff = atkNow(attacker, aethyr) - aethyrDef;
           const aethyrDamage = aethyrDiff > 0 ? aethyrDiff + hammerBonus() : 0;
           if (aethyrDamage < incomingDamage() && (aethyrDamage < aethyr.int || isLethal())) {
             await ethari.ability(ai, aethyr);
@@ -230,8 +230,8 @@
       const declared = { ...attacker, attackCount: attacker.attackCount - 1 };
       const targets = alive(opponentOf(p)).filter(r => ethari.canAttack(p, declared, r));
       if (p.difficulty === 'easy') return targets.sort((a, b) => (defNow(a) - defNow(b)) * .65 + (a.int - b.int) * .35)[0];
-      const power = atkNow(attacker);
-      return targets.sort((a, b) => aiCombatScore(attacker, b, power, nyra) - aiCombatScore(attacker, a, power, nyra))[0];
+      const score = defender => aiCombatScore(attacker, defender, atkNow(attacker, defender), nyra);
+      return targets.sort((a, b) => score(b) - score(a))[0];
     }
 
     function nextAIAttacker(p, attempted) {
@@ -244,11 +244,10 @@
         const first = p.attacksDeclared === 0;
         for (const attacker of candidates) {
           if (attempted.has(attacker)) continue;
-          const basicPower = atkNow(attacker)
-            + Number(first && p.banner?.id === BANNER.id)
+          const bonus = Number(first && p.banner?.id === BANNER.id)
             + attacker.artifacts.filter(a => first && a.cardId === 'karambit').length;
           for (const defender of alive(rival).filter(r => ethari.canAttack(p, attacker, r))) {
-            const score = aiCombatScore(attacker, defender, basicPower);
+            const score = aiCombatScore(attacker, defender, atkNow(attacker, defender) + bonus);
             if (score > bestScore) { best = attacker; bestScore = score; }
           }
         }
@@ -260,15 +259,14 @@
         const rifles = attacker.artifacts.filter(a => a.cardId === 'rifle' && !a.used).length;
         const rifleBonus = p.discard.map(c => cardTemplate(c.cardId)).filter(c => c.kind === 'artifact')
           .sort((a, b) => b.cost - a.cost).slice(0, rifles).reduce((sum, c) => sum + c.cost, 0);
-        const basePower = atkNow(attacker)
-          + Number(first && p.banner?.id === BANNER.id)
+        const bonus = Number(first && p.banner?.id === BANNER.id)
           + attacker.artifacts.filter(a => first && a.cardId === 'karambit').length
           + 2 * Math.min(p.deck.length, attacker.artifacts.filter(a => a.cardId === 'guanteletes').length) + rifleBonus;
         const nyra = attacker.template.id === 'nyra' && attacker.artifacts.length > 0 && !attacker.abilityUsed && availableEther(p) >= ethari.costAction(p, attacker, 1);
         for (const defender of alive(rival).filter(r => ethari.canAttack(p, attacker, r))) {
           const vaelBonus = Number(attacker.template.id === 'vaelthara' && !attacker.vaelUsed && defender.desfase && p.hand.length > 0);
           const thaelBonus = Number(attacker.template.id === 'thaelkora' && !attacker.thaelkoraUsed && defender.desfase && availableEther(p) >= ethari.costAction(p, attacker, 1));
-          const power = basePower + vaelBonus + thaelBonus;
+          const power = atkNow(attacker, defender) + bonus + vaelBonus + thaelBonus;
           const score = aiCombatScore(attacker, defender, power, nyra);
           if (score > bestScore) { best = attacker; bestScore = score; }
         }
