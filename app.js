@@ -2217,7 +2217,7 @@
       const badgeLabel=ownDeck?'DISPONIBLE':canBuild?'ARMABLE':deck.ready?'SIN DECK':'PRÓXIMAMENTE';
       const aria=ownDeck?`aria-pressed="${selected}"`:`aria-label="Ver la colección de ${escapeHtml(deck.name)}"`;
       return `<button class="deck-choice${selected?' selected':''}" type="button" data-action="choose-deck" data-id="${deck.id}" ${aria}>
-        <span class="deck-art"><img src="${deck.cover}" alt=""><span class="deck-status-badge ${badgeClass}">${badgeLabel}</span>
+        <span class="deck-art" style="--faction-cover:url('${deck.cover}')"><img src="${deck.cover}" alt=""><span class="deck-status-badge ${badgeClass}">${badgeLabel}</span>
           <svg class="deck-crest" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${crests[deck.id]||''}"/></svg>
         </span>
         <span class="deck-choice-heading"><strong>${escapeHtml(deck.name)}</strong><span class="deck-description">${escapeHtml(deck.description||'Próximamente')}</span></span>
