@@ -260,10 +260,23 @@ async function testUxInBrowser() {
       opponent.team[0].bleedCounters=1;
       Object.assign(opponent.team[1],{int:4,damageThisTurn:1});
     });
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),2);
+    assert(await evaluate(`(async () => {
+      const fx = document.querySelector('.mat-burn-fx');
+      const image = new Image();
+      image.src = 'assets/burn.webp';
+      await image.decode();
+      return getComputedStyle(fx).backgroundImage.includes('burn.webp') && image.naturalWidth > 0;
+    })()`), 'La textura animada de Quemadura se carga en el tablero');
+    assert(await evaluate(`[...document.querySelectorAll('.mat-burn-fx')].every(fx =>
+      getComputedStyle(fx).pointerEvents === 'none' &&
+      Number(getComputedStyle(fx).zIndex) < Number(getComputedStyle(fx.parentNode.querySelector('.mat-res-stats')).zIndex)
+    )`), 'El fuego deja libres las acciones y estadísticas');
     await evaluate('document.querySelector("[data-action=next-phase]").click(); true');
     await waitFor(`${saved}.turnNumber===5`, 'Reparación y efectos de fin de turno resueltos');
     const after = await evaluate(saved);
     const [protectedResonant,unprotected] = after.players[0].team;
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),0, 'Las llamas desaparecen al disiparse la Quemadura con y sin Manto');
     assert.deepEqual([protectedResonant.int,protectedResonant.burnCounters,protectedResonant.bleedCounters,protectedResonant.stunnedUntil],[1,0,0,0]);
     assert.equal(unprotected.int, defense.players[0].team[1].int-1, 'Quemadura daña a los Resonantes sin Manto');
     assert.equal(after.players[1].team[0].int, defense.players[1].team[0].int-1, 'La IA recibe Sangrado al canalizar Reparación de Campo');
