@@ -194,24 +194,27 @@
         ], i => { if (i === 1) options.guantelets.push(glove.uid); guanteletChoice(index + 1); }, glove.cardId);
       };
 
-      const nurenChoice = (index = 0) => {
-        const nurens = alive(defenderOwner).filter(r => r.template.id === 'nuren' && !r.stunnedUntil && r.nurenUsedTurn !== S().turnNumber && availableEther(defenderOwner) >= ethari.costAction(defenderOwner, r, 1));
-        if (index >= nurens.length || frostCount(attacker) >= MAX_FROST_COUNTERS) return guanteletChoice();
-        const nuren = nurens[index];
-        const activate = async () => {
-          if (!ethari.payAction(defenderOwner, nuren, 1)) return nurenChoice(index + 1);
-          nuren.nurenUsedTurn = S().turnNumber;
-          if (!await showResonantAbility(defenderOwner, nuren, { triggered: true })) return;
-          addFrostCounter(attacker);
-          render();
-          nurenChoice(index + 1);
-        };
-        if (defenderOwner.isAI) return activate();
-        const cost = ethari.costAction(defenderOwner, nuren, 1);
-        ask('Nuren: ¿aplicar Escarcha al atacante?', [
-          { label: 'No activar', detail: 'Conserva tu Ether.' },
-          { label: `Pagar ${cost} Ether`, detail: `El atacante recibe Escarcha y pierde 1 ATK hasta el final del turno (máximo ${MAX_FROST_COUNTERS}).` }
-        ], i => { if (i === 1) activate(); else nurenChoice(index + 1); }, nuren.template.id);
+      const nurenChoice = async () => {
+        for (const nuren of alive(defenderOwner)) {
+          if (frostCount(attacker) >= MAX_FROST_COUNTERS) break;
+          if (nuren.template.id !== 'nuren' || nuren.dead || nuren.stunnedUntil || nuren.nurenUsedTurn === match.turnNumber) continue;
+          const cost = ethari.costAction(defenderOwner, nuren, 1);
+          if (availableEther(defenderOwner) < cost) continue;
+          const activate = defenderOwner.isAI || await new Promise(resolve => ask('Nuren: ¿aplicar Escarcha al atacante?', [
+            { label: 'No activar', detail: 'Conserva tu Ether.' },
+            { label: `Pagar ${cost} Ether`, detail: `El atacante recibe Escarcha y pierde 1 ATK hasta el final del turno (máximo ${MAX_FROST_COUNTERS}).` }
+          ], choice => resolve(choice === 1), nuren.template.id));
+          if (S() !== match || (match.screen && match.screen !== 'game') || attacker.dead) return;
+          if (!activate || !ethari.payAction(defenderOwner, nuren, 1)) continue;
+          nuren.nurenUsedTurn = match.turnNumber;
+          const applied = await showResonantAbility(defenderOwner, nuren, { triggered: true });
+          if (S() !== match || (match.screen && match.screen !== 'game') || attacker.dead) return;
+          if (applied) {
+            addFrostCounter(attacker);
+            render();
+          }
+        }
+        return guanteletChoice();
       };
 
       return nurenChoice();
@@ -310,7 +313,7 @@
             attacker.atkCombat += 1;
             addLog(`Espada Pesada: se remueve ${cardTemplate(card.cardId).name}; ${attacker.template.name} obtiene +1 ATK hasta el final del combate.`, 'good');
           })) return;
-          resolveAttackTarget(p, attacker, defender, options);
+          return resolveAttackTarget(p, attacker, defender, options);
         }
       }
     }
