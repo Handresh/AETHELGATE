@@ -1019,13 +1019,17 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-side-panel {
   position: relative;
   z-index: 3;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   gap: 6px;
   container-type: inline-size;
 }
+.mat-side-panel > .mat-console { flex: 1; }
+.mat-match-status { display: flex; gap: 4px; flex-wrap: wrap; }
+.mat-match-status .mat-series-pill { margin-left: 0; white-space: normal; }
+.mat-match-status:not(:has(> :not([hidden]))) { display: none; }
 .mat-stage { position: relative; z-index: 1; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: visible; container-type: inline-size; }
 .mat-board {
   position: relative;
@@ -1067,8 +1071,13 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-slot { position: absolute; z-index: 1; }
 .mat-phase-bar {
   --phase-accent: #79e4ff;
+  position: absolute;
+  inset-inline: 17%;
+  top: 49%;
+  transform: translateY(-50%);
+  z-index: 5;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: stretch;
   gap: clamp(3px, .65cqw, 9px);
   min-height: clamp(32px, 6.2cqw, 66px);
@@ -1081,7 +1090,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   color: #d5e3ed;
 }
 .mat-phase-bar.opponent-phase { --phase-accent: #ff9b9e; }
-.mat-phase-bar.mat-phase-actionable { grid-template-columns: minmax(0, 1fr) auto; }
+.mat-phase-bar.mat-phase-actionable { grid-template-columns: auto minmax(0, 1fr) auto; }
 .mat-phase-owner {
   display: flex;
   flex-direction: column;
@@ -1092,7 +1101,6 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   min-width: 0;
-  grid-row: 1;
   overflow-wrap: anywhere;
 }
 .mat-phase-owner strong {
@@ -1101,8 +1109,6 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 }
 .mat-phase-track {
   display: grid;
-  grid-column: 1 / -1;
-  grid-row: 2;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(2px, .48cqw, 6px);
   margin: 0;
@@ -1137,7 +1143,6 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 }
 .mat-phase-step.skipped { border-style: dashed; background: #101c27; color: #7f98a8; }
 .mat-phase-bar .mat-phase-next {
-  grid-row: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1146,7 +1151,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   border-color: var(--phase-accent);
   background: #102331;
   color: var(--phase-accent);
-  font-size: clamp(11px, 3.5cqw, 15px);
+  font-size: clamp(10px, 2.5cqw, 15px);
   white-space: nowrap;
 }
 .mat-phase-bar .mat-phase-next:hover { background: var(--phase-accent); color: #05141e; }
@@ -1628,7 +1633,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   .mat-detail .mat-live-stats { gap: 3px; }
   .mat-detail .mat-live-stats span { padding: 4px; font-size: 10px; }
   .mat-detail .mat-effect { font-size: 12px; }
-  .mat-phase-bar { min-height: 25px; }
+  .mat-phase-bar { min-height: 25px; inset-inline: 14%; }
   .mat-phase-bar .mat-phase-next { padding: 1px 4px; }
   .mat-stage .mat-turn-toast { top: -28px; padding: 3px 7px; }
 }
@@ -1636,10 +1641,9 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   .mat-layout { grid-template-columns: minmax(0, 1fr) clamp(144px, 23vw, 210px); grid-template-rows: minmax(0, 1fr); }
   .mat-board { width: min(91%, calc((100dvh - 12px) * 1.25)); transform: perspective(max(500px, 165cqw)) rotateX(25deg); }
   .mat-sidebar-card { max-height: 44dvh; }
-  .mat-phase-bar { gap: 3px; padding: 4px; }
+  .mat-phase-bar { gap: 3px; padding: 2px 4px; }
   .mat-phase-owner strong { font-size: 12px; }
-  .mat-phase-step { min-height: 24px; }
-  .mat-phase-bar .mat-phase-next { min-height: 36px; }
+  .mat-phase-bar .mat-phase-next { min-height: 40px; }
   .mat-audio-controls .mat-icon-toggle { width: 28px; height: 28px; }
 }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
@@ -1654,7 +1658,7 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
   .mulligan-panel .setup-hero { margin-bottom: 8px; }
   .mulligan-panel .setup-copy h2 { font-size: 23px; }
   .mulligan-slot { flex-basis: clamp(80px, 29dvh, 135px); }
-  .mat-phase-bar .mat-phase-next { min-height: 32px; min-width: 52px; font-size: 11px; }
+  .mat-phase-bar .mat-phase-next { min-width: 52px; font-size: 11px; }
   .mat-hand-menu .btn { min-height: 42px; }
   .mat-sidebar-card-button img { max-height: min(45dvh, 210px); object-fit: contain; }
 }
@@ -3285,7 +3289,7 @@ body.in-match main {
 @media (max-height: 500px) and (orientation: landscape) {
   .match-exit-control { padding: 5px 7px; font-size: 9px; top: 5px; left: 5px; }
 }
-.mat-phase-owner span { font-size: clamp(10px, 3cqw, 13px); }
+.mat-phase-owner span { font-size: clamp(8px, 2.1cqw, 13px); }
 .mat-phase-name {
   font-style: normal;
   font-weight: 700;
@@ -3366,7 +3370,7 @@ body.in-match main {
 @media (pointer: coarse) {
   .mat-icon-toggle { width: 34px; height: 34px; }
   .mat-icon-toggle svg { width: 17px; height: 17px; }
-  .mat-phase-bar .mat-phase-next { min-height: 36px; }
+  .mat-phase-bar .mat-phase-next { min-height: 40px; }
 }
 .mat-field-card.mat-heal, .mat-field-card.mat-blocked, .mat-field-card.mat-defeat-burst { z-index: 6; }
 .mat-heal-effect { position: absolute; z-index: 7; inset: 0; pointer-events: none; }
