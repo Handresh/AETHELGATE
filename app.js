@@ -384,8 +384,8 @@
   const BANNER_CENTERS=[1,5].map(fieldColumnCenter);
   const VISIBLE_PILES={discard:'Descarte',removed:'Remoción'};
   const FIELD_ROWS=[
-    {resonant:{top:55.4,...FIELD_CARD_SIZE},artifact:{top:73.4,...FIELD_CARD_SIZE}},
-    {resonant:{top:25.6,...FIELD_CARD_SIZE},artifact:{top:7.6,...FIELD_CARD_SIZE}},
+    {resonant:{top:58.2,...FIELD_CARD_SIZE},artifact:{top:76.2,...FIELD_CARD_SIZE}},
+    {resonant:{top:22.8,...FIELD_CARD_SIZE},artifact:{top:4.8,...FIELD_CARD_SIZE}},
   ];
   const STORAGE_ROWS=FIELD_ROWS.map(({resonant,artifact})=>({discard:resonant.top,removed:artifact.top}));
   const RESOURCE_X=[STORAGE_X[1],STORAGE_X[0]];
@@ -2678,7 +2678,6 @@
     resonantSelection=null;closeModal();render();
   }
   function renderPhaseBar(active){
-    const vi=viewerIndex(),oi=opponentIndex();
     const isLocalActive=active===localPlayer();
     const currentIndex=phases.indexOf(state.phase);
     const steps=phases.map((phase,index)=>{
@@ -2694,16 +2693,20 @@
     }).join('');
     const canAdvance=humanTurnNow()&&!resonantSelection&&!state.response;
     const etherReminder=canAdvance&&state.phase==='inicio'&&!active.placedEther&&active.hand.length>0;
-    const seriesBadge=state.series?.format==='bo3'?`<span class="mat-series-pill" aria-label="Serie al mejor de tres, juego ${state.series.gameNumber}, marcador ${state.series.scores[vi]} a ${state.series.scores[oi]}">Bo3 · J${state.series.gameNumber} (${state.series.scores[vi]}–${state.series.scores[oi]})</span>`:'';
-    const pvp=isPvpMatch(),timerInfo=pvp?getPvpTimerInfo():{text:'',urgent:false};
-    const timerBadge=pvp?`<span id="pvp-timer-label" class="mat-pvp-timer${timerInfo.urgent?' is-urgent':''}" aria-live="off"${timerInfo.text?'':' hidden'}>${escapeHtml(timerInfo.text)}</span>`:'';
-    const waitingBadge=pvp&&pvpState.waitingForOpponent?`<span class="mat-series-pill" role="status">${escapeHtml(pvpState.waitingForOpponent)}</span>`:'';
     const end=state.phase==='final';
     return `<nav class="mat-phase-bar ${isLocalActive?'player-phase':'opponent-phase'}${canAdvance?' mat-phase-actionable':''}" aria-label="Fases del turno de ${escapeHtml(active.name)}">
-      <div class="mat-phase-owner"><strong>${isLocalActive?'Tú':'Rival'}</strong><span>Turno ${state.turnNumber} · <em class="mat-phase-name">${escapeHtml(phaseLabels[state.phase]||state.phase)}</em></span>${seriesBadge}${timerBadge}${waitingBadge}</div>
+      <div class="mat-phase-owner"><strong>${isLocalActive?'Tú':'Rival'}</strong><span>Turno ${state.turnNumber} · <em class="mat-phase-name">${escapeHtml(phaseLabels[state.phase]||state.phase)}</em></span></div>
       <ol class="mat-phase-track">${steps}</ol>
       ${canAdvance?`<button class="btn mat-phase-next${etherReminder?' mat-phase-ether-reminder':''}" type="button" data-action="next-phase" aria-label="${end?'Terminar turno':'Avanzar fase'}"${etherReminder?' title="Todavía puedes colocar 1 carta como Ether en Inicio"':''}><span>${end?'Terminar':'Avanzar'}</span><span aria-hidden="true">→</span></button>`:''}
     </nav>`;
+  }
+  function renderMatchStatus(){
+    const vi=viewerIndex(),oi=opponentIndex();
+    const series=state.series?.format==='bo3'?`<span class="mat-series-pill" aria-label="Serie al mejor de tres, juego ${state.series.gameNumber}, marcador ${state.series.scores[vi]} a ${state.series.scores[oi]}">Bo3 · J${state.series.gameNumber} (${state.series.scores[vi]}–${state.series.scores[oi]})</span>`:'';
+    const pvp=isPvpMatch(),timerInfo=getPvpTimerInfo();
+    const timer=pvp?`<span id="pvp-timer-label" class="mat-pvp-timer${timerInfo.urgent?' is-urgent':''}" aria-live="off"${timerInfo.text?'':' hidden'}>${escapeHtml(timerInfo.text)}</span>`:'';
+    const waiting=pvp&&pvpState.waitingForOpponent?`<span class="mat-series-pill" role="status">${escapeHtml(pvpState.waitingForOpponent)}</span>`:'';
+    return series||timer||waiting?`<div class="mat-match-status">${series}${timer}${waiting}</div>`:'';
   }
   function renderSidebarCard(id,name){
     return `<button class="mat-sidebar-card-button" type="button" data-action="preview-card" data-card-id="${id}" aria-label="Ampliar ${escapeHtml(name)}"><img class="mat-sidebar-card" src="${cardImage(id)}" alt=""></button>`;
@@ -2957,7 +2960,8 @@
       pieces+=slot(left,top,width,height,`<div class="mat-deck-back" data-motion-key="${oi}:${card.uid}" style="${handFanStyle(layoutCount,layoutIndex)}" aria-hidden="true"></div>`,`mat-opponent-hand-card ${isOpeningCard?'is-opening-hidden':''}`,`${oi}:${card.uid}`);
     });
     const aiHandDisplayCount=openingSequence?.phase==='banner'&&openingSequence.side===oi?Math.max(0,ai.hand.length-1):ai.hand.length;
-    pieces+=slot(HAND_CENTER-10,5.5,20,2,`<span class="mat-hand-count">${aiHandDisplayCount} cartas en mano</span>`);
+    pieces+=slot(HAND_CENTER-10,3.4,20,2,`<span class="mat-hand-count">${aiHandDisplayCount} cartas en mano</span>`);
+    pieces+=renderPhaseBar(active);
     let detail='';
     if(showPile){
       detail=renderPileGallery(focus.type,focus.side);
@@ -2992,7 +2996,7 @@
         <img class="mat-hand-zoom" alt="" aria-hidden="true">${handMenu}
       </div>
       <div class="mat-side-panel">
-        ${renderPhaseBar(active)}
+        ${renderMatchStatus()}
         <aside class="mat-console" aria-label="Panel de partida">
           ${renderMatchResources(p)}
           <section id="mat-detail" class="mat-console-section mat-detail">${detail||'<p class="small-note">Selecciona una carta del tablero para ver sus acciones.</p>'}</section>

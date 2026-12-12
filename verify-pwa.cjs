@@ -189,17 +189,21 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       await viewport(width, height, true);
       const geometry = await inside(`(() => {
         const rect = selector => d.querySelector(selector).getBoundingClientRect();
-        const stage = rect(".mat-stage"), phase = rect(".mat-phase-bar"), board = d.querySelector(".mat-board");
+        const phase = rect(".mat-phase-bar"), board = d.querySelector(".mat-board");
         const cards = [...board.querySelectorAll('[data-type="resonant"] img')].map(img => img.getBoundingClientRect());
+        const counters = [...board.querySelectorAll(".mat-integrity-orb, .mat-res-stats")].map(el => el.getBoundingClientRect());
         const onScreen = r => r.left >= 0 && r.right <= w.innerWidth && r.top >= 0 && r.bottom <= w.innerHeight;
-        const visibleCards = cards.length === 6 && cards.every(r => onScreen(r) && r.right <= phase.left && r.height >= 39);
+        const separated = r => r.bottom <= phase.top || r.top >= phase.bottom || r.right <= phase.left || r.left >= phase.right;
+        const visibleCards = cards.length === 6 && cards.every(r => onScreen(r) && r.height >= 39);
         const advance = rect('[data-action="next-phase"]');
-        return { width: board.offsetWidth, stageWidth: stage.width, stageRight: stage.right,
-          phaseLeft: phase.left, visibleCards, cardHeights: cards.map(r=>Math.round(r.height)),
+        const boardBounds = board.getBoundingClientRect();
+        const centered = Math.abs((phase.left + phase.right - boardBounds.left - boardBounds.right) / 2) < 3;
+        return { width: board.offsetWidth, centered, visibleCards, phaseTop:phase.top, phaseBottom:phase.bottom,
+          blocked: [...cards,...counters].filter(r => !separated(r)).map(r => [r.top,r.bottom]),
           visibleAdvance: onScreen(advance) && advance.height >= 36 };
       })()`);
-      assert(geometry.visibleCards && geometry.stageRight <= geometry.phaseLeft && geometry.visibleAdvance,
-        `Tablero y fases separados en ${width}×${height}: ${JSON.stringify(geometry)}`);
+      assert(geometry.visibleCards && geometry.centered && !geometry.blocked.length && geometry.visibleAdvance,
+        `Fases centradas sin tapar cartas ni estadísticas en ${width}×${height}: ${JSON.stringify(geometry)}`);
       if (height <= 390) assert(geometry.width >= (height - 12) * 1.2, 'Tablero ampliado en horizontal');
     }
     await viewport(844, 390, true);
@@ -209,8 +213,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     })()`);
     await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [phaseTap] });
     await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    assert(await inside('d.querySelector("#modal-title").textContent.includes("Ether")'), 'El botón lateral recibe toques reales');
-    console.log('Tablero ampliado con seis cartas visibles y barra de fases táctil fuera del tablero.');
+    assert(await inside('d.querySelector("#modal-title").textContent.includes("Ether")'), 'El botón central recibe toques reales');
+    console.log('Tablero ampliado con seis cartas visibles y barra de fases centrada sin superposición.');
     console.log('El móvil abre en horizontal sin pedir que gires el teléfono. Partida sin conexión conservada al rotar.');
     const installability = await call('Page.getInstallabilityErrors');
     assert.equal(installability.installabilityErrors.length, 0, JSON.stringify(installability));
