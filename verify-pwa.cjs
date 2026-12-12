@@ -88,6 +88,16 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await call('Page.reload'); ready = false;
     for (let i = 0; i < 100; i++) { await wait(100); try { ready = await evaluate('document.readyState==="complete"&&Boolean(document.querySelector("[data-action=choose-deck]"))'); if (ready) break; } catch {} }
     assert(ready, 'Recarga sin conexión');
+    await evaluate('document.querySelector("[data-action=choose-deck][data-id=drkonic]").click(); true');
+    const drkonicArtifacts = ["grimorio-de-los-secretos","lanza-llameante","gran-martillo-de-guerra","espada-de-drkonia","manto-de-proteccion","hombreras-de-adamantita"];
+    const availableArtifacts = await evaluate(`Promise.all(${JSON.stringify(drkonicArtifacts)}.map(async id => {
+      const image = document.querySelector('[data-catalog-id="' + id + '"] img');
+      if (!image) return false;
+      await image.decode();
+      return image.naturalWidth > 0;
+    }))`);
+    assert.deepEqual(availableArtifacts, drkonicArtifacts.map(() => true), 'Los seis Artefactos Drkónics están en la colección sin conexión');
+    await evaluate('document.querySelector("[data-action=back-deck-list]").click(); true');
     assert(await evaluate('!document.querySelector("[data-action=confirm-deck]")'), 'La selección de deck no muestra el botón redundante');
     await evaluate("document.querySelector('[data-action=\"choose-deck\"][data-id=\"ethari\"]').click();true");
     assert(await evaluate('!!document.querySelector(".deck-manager-detail")&&!document.querySelector("[data-action=play-deck]").disabled'), 'El gestor ofrece jugar con el deck Ethari');
