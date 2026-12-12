@@ -1426,7 +1426,7 @@
     return rule;
   }
   function hideResonantInSlot(selector){
-    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-counter)`);
+    return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-fx, .mat-frost-counter)`);
   }
   function showResonantAbility(p,r,{triggered=false}={}){
     if((r.dead&&!triggered)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
@@ -1897,7 +1897,7 @@
     const count=frostCount(r);
     if(!count||r.dead)return '';
     const label=`Escarcha: ${count} de ${MAX_FROST_COUNTERS} contadores (Congelado; −${count} ATK hasta el final del turno)`;
-    return `<span class="mat-frost-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
+    return `<span class="mat-frost-fx" data-frost="${count}" aria-hidden="true"></span><span class="mat-frost-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
   }
   async function offerLethalInterception(target,damage,owner,match){
     if(!owner||!target||target.dead||damage<target.int)return null;

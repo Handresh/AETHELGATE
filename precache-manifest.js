@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "a5627e74edae17ee";
+self.AETHELGATE_VERSION = "aaf19900efea172f";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -87,6 +87,10 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/resonants/kaeila.webp",
   "./assets/cards/resonants/kaira.webp",
   "./assets/cards/resonants/nyra.webp",
+  "./assets/frost-1.webp",
+  "./assets/frost-2.webp",
+  "./assets/frost-3.webp",
+  "./assets/frost-vapor.webp",
   "./assets/icons/aethelgate-crystal-logo.svg",
   "./assets/icons/aethelgate-wordmark.svg",
   "./assets/icons/aethelgate.ico",
