@@ -1,13 +1,20 @@
 'use strict';
 // Cambia también el archivo principal para que las instalaciones anteriores
 // detecten esta entrega, además de las diferencias en el manifiesto importado.
-const WORKER_RELEASE = 'github-pages-2026-12-11';
+const WORKER_RELEASE = 'github-pages-precache-2026-12-11';
 importScripts('./precache-manifest.js');
 const PREFIX = 'aethelgate-offline-';
 const CACHE = PREFIX + self.AETHELGATE_VERSION;
 const localURL = path => new URL(path, self.registration.scope).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(self.AETHELGATE_ASSETS.map(localURL))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const urls = self.AETHELGATE_ASSETS.map(localURL);
+    const batchSize = 8;
+    for (let start = 0; start < urls.length; start += batchSize) {
+      await cache.addAll(urls.slice(start, start + batchSize));
+    }
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
