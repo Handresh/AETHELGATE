@@ -185,6 +185,32 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     await viewport(844, 390, true);
     assert(await inside('w.innerWidth > w.innerHeight && getComputedStyle(frame).transform === "none"'));
     assert(await inside('window.gameDocumentBeforeRotation === d && Boolean(d.querySelector(".mat-board"))'), 'Girar durante un duelo conserva la partida sin recarga');
+    for (const [width, height] of [[722, 332], [640, 300], [844, 390], [1280, 800]]) {
+      await viewport(width, height, true);
+      const geometry = await inside(`(() => {
+        const rect = selector => d.querySelector(selector).getBoundingClientRect();
+        const stage = rect(".mat-stage"), phase = rect(".mat-phase-bar"), board = d.querySelector(".mat-board");
+        const cards = [...board.querySelectorAll('[data-type="resonant"] img')].map(img => img.getBoundingClientRect());
+        const onScreen = r => r.left >= 0 && r.right <= w.innerWidth && r.top >= 0 && r.bottom <= w.innerHeight;
+        const visibleCards = cards.length === 6 && cards.every(r => onScreen(r) && r.right <= phase.left && r.height >= 39);
+        const advance = rect('[data-action="next-phase"]');
+        return { width: board.offsetWidth, stageWidth: stage.width, stageRight: stage.right,
+          phaseLeft: phase.left, visibleCards, cardHeights: cards.map(r=>Math.round(r.height)),
+          visibleAdvance: onScreen(advance) && advance.height >= 36 };
+      })()`);
+      assert(geometry.visibleCards && geometry.stageRight <= geometry.phaseLeft && geometry.visibleAdvance,
+        `Tablero y fases separados en ${width}×${height}: ${JSON.stringify(geometry)}`);
+      if (height <= 390) assert(geometry.width >= (height - 12) * 1.2, 'Tablero ampliado en horizontal');
+    }
+    await viewport(844, 390, true);
+    const phaseTap = await inside(`(() => {
+      const button = d.querySelector('[data-action="next-phase"]').getBoundingClientRect();
+      return { x: button.left + button.width / 2, y: button.top + button.height / 2 };
+    })()`);
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [phaseTap] });
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert(await inside('d.querySelector("#modal-title").textContent.includes("Ether")'), 'El botón lateral recibe toques reales');
+    console.log('Tablero ampliado con seis cartas visibles y barra de fases táctil fuera del tablero.');
     console.log('El móvil abre en horizontal sin pedir que gires el teléfono. Partida sin conexión conservada al rotar.');
     const installability = await call('Page.getInstallabilityErrors');
     assert.equal(installability.installabilityErrors.length, 0, JSON.stringify(installability));
