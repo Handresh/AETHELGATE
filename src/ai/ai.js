@@ -388,7 +388,7 @@
             buffTarget.atkTurn += buffTarget.artifacts.length ? 2 : 1;
             finishProtocol(p, fire);
             addLog(`La IA juega Fuego Coordinado sobre ${buffTarget.template.name}.`);
-          });
+          }, fireChannel);
           continue;
         }
         const tryPlayNormalProtocol = async (cardId, canUse, preferChannel) => {

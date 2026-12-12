@@ -47,6 +47,10 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 - Un Resonante se considera **Congelado** mientras tenga 1 o más contadores de Escarcha.
 - Al disiparse los contadores de Escarcha al final del turno (o al ser derrotado el Resonante), deja de estar Congelado.
 
+## Manto de Protección
+
+- Al final de cada turno, Manto de Protección disipa la Quemadura de su portador antes de que sus contadores inflijan daño.
+
 ## Empates en Bo3
 - Una partida empatada en una serie al Mejor de 3 no otorga victoria ni habilita ajustes de Banca o Side Deck.
 - Quien inicia la siguiente partida tras un empate se decide mediante Piedra, Papel o Tijeras.

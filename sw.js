@@ -1,7 +1,7 @@
 'use strict';
 // Cambia también el archivo principal para que las instalaciones anteriores
 // detecten esta entrega, además de las diferencias en el manifiesto importado.
-const WORKER_RELEASE = 'drkonic-duel-2026-12-12';
+const WORKER_RELEASE = 'drkonic-artifact-fixes-2026-12-12';
 importScripts('./precache-manifest.js');
 const PREFIX = 'aethelgate-offline-';
 const CACHE = PREFIX + self.AETHELGATE_VERSION;

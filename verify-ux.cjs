@@ -232,6 +232,45 @@ async function testUxInBrowser() {
     await evaluate('document.querySelector(".lifo-scene").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); true');
     await waitFor('!document.querySelector(".lifo-scene")', 'Un toque omite la animación');
 
+    const saved = 'JSON.parse(localStorage.getItem("aethelgate-match-v1"))';
+    const setupArtifact = async (cardId, phase, configure) => {
+      const snapshot = { ...structuredClone(original), activeIndex: 0, turn: 4, turnNumber: 4, phase, response: null };
+      snapshot.players[0].team[0].artifacts = [{ uid: 'test-artifact', cardId }];
+      configure?.(...snapshot.players);
+      await loadSavedMatch(snapshot);
+      await evaluate(`${resumeButton}.click(); true`);
+      await waitFor('Boolean(document.querySelector(".mat-board"))', 'Tablero reanudado para probar Artefactos');
+      return snapshot;
+    };
+    const overload = await setupArtifact('nucleo-de-sobrecarga','recuperacion');
+    await evaluate('document.querySelector("[data-artifact-uid=test-artifact]").click(); true');
+    const activateOverload = 'document.querySelector("[data-action=artifact-ability][data-kind=nucleo-de-sobrecarga]")';
+    assert(await evaluate(`Boolean(${activateOverload})`), 'Núcleo se puede activar en Recuperación');
+    await evaluate(`${activateOverload}.click(); true`);
+    await waitFor(`${saved}.players[0].team[0].artifacts[0].used`, 'Núcleo se resuelve en Recuperación');
+    assert.equal(await evaluate(`${saved}.players[0].team[0].int`), overload.players[0].team[0].int - 1);
+    assert.equal(await evaluate(`${saved}.players[0].team[0].atkTurn`), 2);
+
+    const defense = await setupArtifact('manto-de-proteccion','final',(p, opponent)=>{
+      p.hand=[];
+      Object.assign(p.team[0],{int:1,burnCounters:3,bleedCounters:1,stunnedUntil:5});
+      p.team[1].burnCounters=1;
+      opponent.hand=[{uid:'test-repair',cardId:'reparacion'}];
+      opponent.reserve=[{uid:'test-ether1',cardId:'dron'},{uid:'test-ether2',cardId:'dron'}];
+      opponent.team[0].bleedCounters=1;
+      Object.assign(opponent.team[1],{int:4,damageThisTurn:1});
+    });
+    await evaluate('document.querySelector("[data-action=next-phase]").click(); true');
+    await waitFor(`${saved}.turnNumber===5`, 'Reparación y efectos de fin de turno resueltos');
+    const after = await evaluate(saved);
+    const [protectedResonant,unprotected] = after.players[0].team;
+    assert.deepEqual([protectedResonant.int,protectedResonant.burnCounters,protectedResonant.bleedCounters,protectedResonant.stunnedUntil],[1,0,0,0]);
+    assert.equal(unprotected.int, defense.players[0].team[1].int-1, 'Quemadura daña a los Resonantes sin Manto');
+    assert.equal(after.players[1].team[0].int, defense.players[1].team[0].int-1, 'La IA recibe Sangrado al canalizar Reparación de Campo');
+    assert.equal(after.players[1].team[0].bleedCounters,0);
+    assert(after.logs.some(log=>/La IA juega Reparación de Campo/.test(log.message)), 'La IA completó la canalización');
+    console.log('Artefactos Drkónics verificados en Edge: Núcleo en Recuperación, Manto antes de Quemadura y Sangrado al canalizar la IA.');
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();
