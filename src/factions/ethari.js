@@ -278,7 +278,7 @@
           consume(p,r,t,plan);
           if(plan.extra){const list=t.id==='absorcion-ether'?p.discard:p.hand,index=list.indexOf(plan.extra);if(index>=0){list.splice(index,1);(t.id==='absorcion-ether'?p.removed:p.discard).push(plan.extra);await wait();}}
           ctx.removeFromHand(p,card);r.channel={...card};
-        });
+        },undefined,r);
         if(!paid)return;
         const attack=match.response?.type==='attack'?match.response:null;
         const before=attack?.links?.length||0;
@@ -422,7 +422,7 @@
     }
     function endCombat(attacker,defender){for(const r of [attacker,defender]){r.provocation=false;r.combatsTurn=(r.combatsTurn||0)+1;r.vaelUsed=false;r.thaelkoraUsed=false;}}
     function canAbility(p,r){
-      if(r.dead||S().cardSequence||S().effectSequence)return false;
+      if(r.dead||r.stunnedUntil||S().cardSequence||S().effectSequence)return false;
       return meetsAbilityConditions(p,r);
     }
     function meetsAbilityConditions(p,r){

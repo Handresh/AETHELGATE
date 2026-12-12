@@ -53,6 +53,7 @@
   ];
 
   const DRKONIC_ARTIFACTS = [
+    {id:'dagas-dobles',name:'Dagas Dobles',faction:'Drkónic',cost:1,atk:1,def:0,copies:3,text:'Una vez por turno, si el Resonante vinculado hace daño por batalla a un Resonante oponente, pon 1 contador de Sangrado sobre ese Resonante. El Resonante con Sangrado recibe 1 punto de daño directo en la próxima acción que realice.'},
     {id:'garras-de-veyrath',name:'Garras de Veyrath',faction:'Drkónic',cost:2,atk:1,def:0,copies:3,text:'Si el turno anterior el Resonante vinculado recibió daño por batalla, por efecto o habilidad de una carta, el Resonante vinculado obtiene +2 ATK hasta el final de su primer combate.'},
     {id:'nucleo-de-sobrecarga',name:'Núcleo de Sobrecarga',faction:'Drkónic',cost:2,atk:0,def:1,copies:3,text:'Una vez por turno puedes hacer que el Resonante vinculado obtenga -1 INT para que obtenga +2 ATK hasta el final del turno.'},
     {id:'grimorio-de-los-secretos',name:'Grimorio de los Secretos',faction:'Drkónic',cost:2,atk:0,def:1,copies:3,text:'En tu fase de Preparación y una vez por turno, puedes pagar 1 Ether para que el Resonante aliado con menor Integridad obtenga +1 INT.'},
@@ -143,7 +144,7 @@
       lore:'En el frente, sus ingenieros convierten el Ether en armaduras y artefactos que mantienen unida a la escuadra.'},
     {id:'ethari',name:'Ethari',ready:true,resonants:ETHARI_RESONANTS.map(r=>r.id),artifacts:ETHARI_ARTIFACTS.map(a=>a.id),protocols:ETHARI_PROTOCOLS.map(p=>p.id),banners:[ETHARI_BANNER.id],aiTeam:['aethyr','aethlysiel','vaelthara'],cover:'assets/illustrations/ethari.webp',description:'Desfase, Legado y Convergencia',
       lore:'Para los Ethari, los caídos siguen presentes en el Ether. Sus guardianes invocan ese legado y combaten entre desfases.'},
-    {id:'drkonic',name:'Drkónics',ready:false,resonants:DRKONIC_RESONANTS.map(r=>r.id),artifacts:DRKONIC_ARTIFACTS.map(a=>a.id),protocols:DRKONIC_PROTOCOLS.map(p=>p.id),banners:[],cover:'assets/illustrations/drkonic.webp',description:'Furia, Quemadura y Escarcha',
+    {id:'drkonic',name:'Drkónics',ready:true,localOnly:true,resonants:DRKONIC_RESONANTS.map(r=>r.id),artifacts:DRKONIC_ARTIFACTS.map(a=>a.id),protocols:DRKONIC_PROTOCOLS.map(p=>p.id),banners:[],aiTeam:['ashira','nyrak','rhazak'],cover:'assets/illustrations/drkonic.webp',description:'Furia, Quemadura y Escarcha',
       lore:'Forjados entre llamas y hielo, los Drkónics convierten cada herida en poder y desatan contraataques implacables.'}
   ];
 

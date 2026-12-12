@@ -81,7 +81,7 @@
       if (!ethari.canAttack(p, attacker) || !ethari.payAction(p, attacker, 0)) return;
       const match = S();
       const defenderOwner = match.players[1 - match.players.indexOf(p)];
-      if (!alive(defenderOwner).some(r => r.defendedCount < 2)) return;
+      if (!alive(defenderOwner).some(r => r.defendedCount < 2) || ctx.resolveBleeding?.(attacker) === false) return;
       attacker.attackCount = (attacker.attackCount || 0) + 1;
       attacker.attacked = !ethari.canAttack(p, attacker);
       const first = p.attacksDeclared === 0;
@@ -182,7 +182,7 @@
       };
 
       const nurenChoice = (index = 0) => {
-        const nurens = alive(defenderOwner).filter(r => r.template.id === 'nuren' && r.nurenUsedTurn !== S().turnNumber && availableEther(defenderOwner) >= ethari.costAction(defenderOwner, r, 1));
+        const nurens = alive(defenderOwner).filter(r => r.template.id === 'nuren' && !r.stunnedUntil && r.nurenUsedTurn !== S().turnNumber && availableEther(defenderOwner) >= ethari.costAction(defenderOwner, r, 1));
         if (index >= nurens.length || frostCount(attacker) >= MAX_FROST_COUNTERS) return guanteletChoice();
         const nuren = nurens[index];
         const activate = async () => {
@@ -354,7 +354,7 @@
     async function applyNyrakPrevention(target, damage, owner) {
       if (!target || damage <= 0 || !owner) return damage;
       const match = S();
-      const nyrak = alive(owner).find(r => r.template.id === 'nyrak' && r.nyrakUsedTurn !== match.turnNumber);
+      const nyrak = alive(owner).find(r => r.template.id === 'nyrak' && !r.stunnedUntil && r.nyrakUsedTurn !== match.turnNumber);
       if (!nyrak) return damage;
       const prevented = Math.min(2, damage);
       const activate = owner.isAI
@@ -398,6 +398,27 @@
       if (!finalTarget.dead && damage > 0) {
         applyDamage(finalTarget, damage, owner, !impactPlayed);
         if (match.screen !== 'game') return null;
+        if (!finalTarget.dead && !source.dead && !owner.team.includes(source)) {
+          for (const artifact of source.artifacts || []) {
+            if (artifact.drkonicUsedTurn === match.turnNumber) continue;
+            switch (artifact.cardId) {
+              case 'dagas-dobles':
+                finalTarget.bleedCounters = (finalTarget.bleedCounters || 0) + 1;
+                addLog(`Dagas Dobles aplica Sangrado a ${finalTarget.template.name}.`,'important');
+                break;
+              case 'lanza-llameante':
+                if (burnCount(finalTarget) >= MAX_BURN_COUNTERS) continue;
+                addBurnCounter(finalTarget);
+                break;
+              case 'gran-martillo-de-guerra':
+                finalTarget.stunnedUntil = match.turnNumber + 1;
+                addLog(`Gran Martillo de Guerra aturde a ${finalTarget.template.name}.`,'important');
+                break;
+              default: continue;
+            }
+            artifact.drkonicUsedTurn = match.turnNumber;
+          }
+        }
         await ethari.battleDamage?.(source, finalTarget, damage);
         if (S() !== match || match.screen !== 'game') return null;
       }
@@ -417,7 +438,7 @@
           try { impactPlayed = await animateAttack(attacker, defender); }
           finally { match.cardSequence = false; }
           if (S() !== match || match.screen !== 'game') return;
-          const a = atkNow(attacker), d = defNow(defender);
+          const a = atkNow(attacker, defender), d = defNow(defender);
           let damage = 0, target = null;
           if (a > d) { damage = await ethari.damage(attacker, a - d); target = defender; }
           else if (d > a) { damage = await ethari.damage(defender, d - a); target = attacker; }
@@ -478,7 +499,7 @@
 
     async function offerRhazakCounterattack(rhazak, target, match) {
       const owner = match.players.find(p => p.team.includes(rhazak));
-      if (!owner || rhazak.dead || target.dead || match.battleCancelledTurn === match.turnNumber) return;
+      if (!owner || rhazak.dead || rhazak.stunnedUntil || target.dead || match.battleCancelledTurn === match.turnNumber) return;
       const activate = owner.isAI
         ? atkNow(rhazak) > defNow(target)
         : await new Promise(resolve => ask('Rhazak: ¿contraatacar?', [
@@ -495,7 +516,7 @@
       try { impactPlayed = await animateAttack(rhazak, target); }
       finally { match.cardSequence = false; }
       if (S() !== match || match.screen !== 'game' || rhazak.dead || target.dead) return;
-      const attack = atkNow(rhazak), defense = defNow(target);
+      const attack = atkNow(rhazak, target), defense = defNow(target);
       let damage = 0, source = null, recipient = null;
       if (attack > defense) { damage = await ethari.damage(rhazak, attack - defense); source = rhazak; recipient = target; }
       else if (defense > attack) { damage = await ethari.damage(target, defense - attack); source = target; recipient = rhazak; }
@@ -520,7 +541,7 @@
     }
 
     function previewCombat(attacker, defender, opts = {}) {
-      const attack = atkNow(attacker);
+      const attack = atkNow(attacker, defender);
       const defense = Math.max(0, defNow(defender) - (opts.nyraPenalty ? 1 : 0));
       const hammerBonus = r => (r.artifacts || []).filter(a => a.cardId === 'martillo-ethari' && !a.used).length;
       if (attack > defense) {

@@ -82,12 +82,14 @@
   }
   function accountOwnsPlayableDeck(deck){
     if(!deck?.ready)return false;
+    if(deck.localOnly)return true;
     if(!isAuthenticatedAccount())return true;
     const acc=currentAccount();
     return Boolean(acc?.decks?.[deck.id]);
   }
   function accountCanBuildDeck(deck){
     if(!deck?.ready)return false;
+    if(deck.localOnly)return !isAuthenticatedAccount();
     if(!isAuthenticatedAccount())return true;
     const acc=currentAccount();
     if(!acc)return false;
@@ -116,12 +118,13 @@
     return {counts,resonants:ownedRes,banners:ownedBanner?[ownedBanner]:[],sideDeck:defaultSideDeck(deck,counts)};
   }
   function deckRuleOptions(deck){
-    if(!isAuthenticatedAccount()||!deck?.ready)return {};
+    if(!isAuthenticatedAccount()||!deck?.ready||deck.localOnly)return {};
     const acc=currentAccount();
     const ownedRes=deck.resonants.filter(id=>acc.inventory?.resonants?.includes(id)).length;
     return ownedRes<5?{minResonants:3,maxResonants:5}:{minResonants:5,maxResonants:5};
   }
   function getSavedDeckConfig(deck){
+    if(deck.localOnly&&isAuthenticatedAccount())return defaultDeckConfig(deck);
     return savedDeckConfig(deck,deckRuleOptions(deck));
   }
   // Letras de bloque con biseles y cortes inspirados en el logotipo del dorso.
@@ -158,7 +161,7 @@
   }
   function openDeckManager(deck){
     const acc=currentAccount();
-    const cfg=(isAuthenticatedAccount()&&deck.ready&&!acc?.decks?.[deck.id])?initialOwnedDraft(deck,acc):getSavedDeckConfig(deck);
+    const cfg=(isAuthenticatedAccount()&&deck.ready&&!deck.localOnly&&!acc?.decks?.[deck.id])?initialOwnedDraft(deck,acc):getSavedDeckConfig(deck);
     state.deckId=deck.id;state.deckDraft=clone(cfg);state.deckEditing=false;state.deckInspect=cfg.resonants[0]??deck.resonants[0]??null;state.deckNotice='';state.deckView=deck.ready&&accountOwnsPlayableDeck(deck)?'deck':'collection';state.deckSideView='collection';state.deckSearch='';state.screen='deck-detail';render();
   }
   function renderDeckDetail(){
@@ -201,7 +204,7 @@
     return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${deckIcons[name]}"/></svg>`;
   }
   function renderDeckManager(){
-    const deck=selectedDeck(),config=state.deckDraft,total=Object.values(config.counts).reduce((a,b)=>a+b,0),ruleOpts=deckRuleOptions(deck),ownDeck=accountOwnsPlayableDeck(deck),canBuild=accountCanBuildDeck(deck),editableDeck=ownDeck||canBuild,errors=[...deckErrors(deck,config,ruleOpts),...(deck.ready&&!ownDeck&&!state.deckEditing?['Aún no has guardado un deck jugable de esta facción en tu cuenta.']:[])],collection=state.deckView==='collection';
+    const deck=selectedDeck(),config=state.deckDraft,total=Object.values(config.counts).reduce((a,b)=>a+b,0),ruleOpts=deckRuleOptions(deck),ownDeck=accountOwnsPlayableDeck(deck),canBuild=accountCanBuildDeck(deck),editableDeck=deck.localOnly?canBuild:ownDeck||canBuild,errors=[...deckErrors(deck,config,ruleOpts),...(deck.ready&&!ownDeck&&!state.deckEditing?['Aún no has guardado un deck jugable de esta facción en tu cuenta.']:[])],collection=state.deckView==='collection';
     const previousSections=$app.querySelector('.deck-manager-sections');
     const scrollTop=previousSections?.dataset.deckView===state.deckView?previousSections.scrollTop:0;
     const section=(title,kind,allIds,collectionView=collection,sidebar=false)=>{
@@ -670,7 +673,7 @@
   const chain = globalThis.Aethelgate.createChain({state:()=>state,checkVictory,render,scheduleResponsePass,addLog,reportCancelledProtocol,presentChain});
   const ethari = globalThis.Aethelgate.createEthari({state:()=>state,chain,cardTemplate,resTemplate,alive,atkNow,defNow,pay,addLog,ask,chooseResonant,chooseDeckBottomOrder,render,removeFromHand,shuffleDeck,drawOrLose,payThenPlay,scheduleResponsePass,redirectAttack:(...args)=>combat.redirectAttack(...args),showResonantAbility,showArtifactAbility,showBannerAbility,activatePaidArtifact,reportCancelledProtocol,playAudio,onHeal:(r,amount)=>restoreIntegrity(r,amount)});
   const effectiveCost = (p,proto,r=null,plan={}) => proto.faction==='Ethari'&&proto.kind==='protocol'?ethari.cost(p,proto,r,plan):Math.max(proto.cost===0?0:1,proto.cost-((proto.id==='actualizacion'||proto.id==='restauracion')&&totalArtifacts(p)>=2?1:0))+(proto.kind==='protocol'?(r?ethari.tax(r):Math.min(...alive(p).filter(x=>!x.channel).map(x=>ethari.tax(x)),1)):0);
-  const combat = globalThis.Aethelgate.createCombat({state:()=>state,BANNER,cardTemplate,combatRef,ethari,alive,atkNow,defNow,availableEther,addCombatFX,playAudio,render,addLog,ask,chooseResonant,findAITarget:(...args)=>ai.findAITarget(...args),aiDefense:(...args)=>ai.aiDefense(...args),showResonantAbility,showArtifactAbility,showBannerAbility,payThenPlay,animateAttack,applyDamage,offerLethalInterception:(...args)=>offerLethalInterception(...args),checkVictory,setResponseResolver:fn=>{responseResolver=fn;}});
+  const combat = globalThis.Aethelgate.createCombat({state:()=>state,BANNER,cardTemplate,combatRef,ethari,alive,atkNow,defNow,availableEther,addCombatFX,playAudio,render,addLog,ask,chooseResonant,findAITarget:(...args)=>ai.findAITarget(...args),aiDefense:(...args)=>ai.aiDefense(...args),showResonantAbility,showArtifactAbility,showBannerAbility,payThenPlay,animateAttack,applyDamage,offerLethalInterception:(...args)=>offerLethalInterception(...args),checkVictory,resolveBleeding,setResponseResolver:fn=>{responseResolver=fn;}});
   const ai = globalThis.Aethelgate.createAI({state:()=>state,BANNER,cardTemplate,artifactInfo,equipChoices,canEquip,alive,ownArtifactResonants,availableEther,atkNow,defNow,effectiveCost,canEnterBattle,ethari,placeEther,equip,playCard,activatePaidArtifact,payThenPlay,removeFromHand,moveToDiscard,finishProtocol,showResonantAbility,showArtifactAbility,restoreIntegrity,declareAttacker:(...args)=>combat.declareAttacker(...args),endTurn,addLog,render,setResponseResolver:fn=>{responseResolver=fn;}});
   const {
     MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
@@ -836,7 +839,10 @@
     ethari.resetTurn();
     p.reserve.push(...p.exhausted); p.exhausted=[]; p.placedEther=false; p.attacksDeclared=0;
     for(const r of p.team){r.attacked=false;r.abilityUsed=false;r.atkTurn=0;r.atkCombat=0;r.defTurn=0;r.defCombat=0;if(r.channel&&cardTemplate(r.channel.cardId)?.speed!=='Permanente')r.channel=null; for(const a of r.artifacts)a.used=false;}
-    for(const player of state.players)for(const r of player.team)r.damageThisTurn=0;
+    for(const player of state.players)for(const r of player.team){
+      r.tookDamageLastTurn=r.damageThisTurn>0;
+      r.damageThisTurn=0;
+    }
     for(const player of state.players)for(const r of player.team)r.defendedCount=0;
     const drawCount=state.turnNumber===1?1:2;
     if(p.deck.length<drawCount){
@@ -975,6 +981,19 @@
       resolveEndTurnBurns(p);
       if(state.screen!=='game')return;
       clearEndTurnFrost();
+      for(const player of state.players)for(const r of alive(player)){
+        if(r.stunnedUntil<=state.turnNumber)r.stunnedUntil=0;
+        if(!r.artifacts.some(a=>a.cardId==='manto-de-proteccion'))continue;
+        r.bleedCounters=0;
+        r.stunnedUntil=0;
+        r.burnCounters=0;
+        r.frostCounters=0;
+        r.silenced=false;
+        r.desfase=false;
+        r.desfasePaid=false;
+        r.desfaseExpires=null;
+        r.provocation=false;
+      }
     }
     for(const r of p.team){r.atkTurn=0;r.defTurn=0;}
     if(!p.isAI&&p.hand.length>7){
@@ -1137,7 +1156,7 @@
     ask(title,p.hand.map(c=>({cardId:c.cardId,label:cardTemplate(c.cardId).name,detail:`${cardTemplate(c.cardId).kind==='artifact'?'Artefacto':'Protocolo'} · coste ${cardTemplate(c.cardId).cost}`})),i=>callback(p.hand[i]),sourceId);
   }
   // Cada recurso termina su recorrido antes de pagar el siguiente y desplegar.
-  async function payThenPlay(p,cost,deploy,resolve){
+  async function payThenPlay(p,cost,deploy,resolve,actor){
     if(state.cardSequence)return false;
     if(availableEther(p)<cost){addLog('No hay Ether suficiente.');render();return false;}
     const match=state;match.cardSequence=true;render();
@@ -1156,6 +1175,7 @@
         pay(p,1);render();await waitForMovement();await pause(180);
       }
       if(state!==match||state.screen!=='game')return false;
+      if(actor&&!resolveBleeding(actor))return false;
       const channelsBefore=p.team.map(r=>r.channel);
       await deploy();render();await waitForMovement();
       if(p.team.some((r,index)=>r.channel&&r.channel!==channelsBefore[index]))await pause(CHANNEL_HOLD_MS);
@@ -1185,7 +1205,7 @@
     const resolve=channeler=>{
       if(!channeler||channeler.dead||channeler.channel||channeler.silenced)return;
       if(t.faction==='Ethari')return ethari.play(p,card,channeler);
-      return payThenPlay(p,options.free?0:effectiveCost(p,t,channeler),()=>{if(ethari.tax(channeler))channeler.desfasePaid=true;removeFromHand(p,card);channeler.channel={uid:card.uid,cardId:t.id};},()=>resolveProtocol(p,card));
+      return payThenPlay(p,options.free?0:effectiveCost(p,t,channeler),()=>{if(ethari.tax(channeler))channeler.desfasePaid=true;removeFromHand(p,card);channeler.channel={uid:card.uid,cardId:t.id};},()=>resolveProtocol(p,card),channeler);
     };
     if(p.isAI)return resolve(channels.sort((a,b)=>(t.id==='herida-voluntaria'?(Number(b.int>1)-Number(a.int>1))||(b.int-a.int):0)||(effectiveCost(p,t,a)-effectiveCost(p,t,b)))[0]);
     chooseResonant('Elige un Resonante que canalice el Protocolo',channels,resolve,true);
@@ -1369,14 +1389,28 @@
     addLog(`${p.name} retira ${cardTemplate(card.cardId).name} al Descarte.`);
     render();
   }
-  function atkNow(r){
+  function atkNow(r,combatOpponent){
     const owner=ownerOf(r),permAtk=hasActivePermanent(owner,'juramento-a-veyrath')?(r.juramentoAtk||0):0;
-    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r));
+    const response=state.response;
+    const enemy=combatOpponent?.template?combatOpponent:(response?.attacker?.resonant===r?response.defender?.resonant:
+      response?.defender?.resonant===r?response.attacker?.resonant:null);
+    const combatBonus=enemy?drkonicCombatAtk(r,enemy):0;
+    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r)+adamantiteBonus(r)+combatBonus);
+  }
+  function adamantiteBonus(r){
+    return r.int<=4?r.artifacts.filter(a=>a.cardId==='hombreras-de-adamantita').length:0;
+  }
+  function drkonicCombatAtk(r,enemy){
+    return r.artifacts.reduce((bonus,a)=>{
+      if(a.cardId==='espada-de-drkonia'&&enemy.template.faction!=='Drkónic')return bonus+2;
+      if(a.cardId==='garras-de-veyrath'&&r.tookDamageLastTurn&&!r.combatsTurn)return bonus+2;
+      return bonus;
+    },0);
   }
   function defNow(r){
     const owner=ownerOf(r),permDef=hasActivePermanent(owner,'cicatrices-de-guerra')?(r.cicatricesDef||0):0;
     const phasedDef=typeof state.response?.phasedDefense?.get==='function'?(state.response.phasedDefense.get(r)??0):0;
-    return Math.max(0,r.template.def+r.defTurn+r.defCombat+permDef+phasedDef+r.artifacts.reduce((n,a)=>n+artifactInfo(a).def,0)+ethari.def(r));
+    return Math.max(0,r.template.def+r.defTurn+r.defCombat+permDef+phasedDef+r.artifacts.reduce((n,a)=>n+artifactInfo(a).def,0)+ethari.def(r)+adamantiteBonus(r));
   }
   function resonantSlotSelector(side,id){
     return `.mat-field-card:has(> .mat-face[data-type="resonant"][data-side="${side}"][data-id="${CSS.escape(id)}"])`;
@@ -1391,7 +1425,7 @@
     return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-counter, .mat-frost-counter)`);
   }
   function showResonantAbility(p,r,{triggered=false}={}){
-    if(r.dead&&!triggered)return Promise.resolve(false);
+    if((r.dead&&!triggered)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
     if(!triggered)chain.recordResponse(r.template.id);
     const slot=resonantSlotSelector(state.players.indexOf(p),r.template.id);
     return showCardAbility(p,r.template,`${slot} > .mat-face:first-child`,slot);
@@ -1417,7 +1451,7 @@
         addLog(`${r.template.name} paga el peaje de Desfase.`);
       }
       payExtra?.();
-    },applyEffect);
+    },applyEffect,r);
   }
   async function showCardAbility(p,template,faceSelector,resonantSlot){
     const match=state, side=match.players.indexOf(p);
@@ -1530,7 +1564,20 @@
   }
   function canActivateArtifact(p,r,a){
     if(a.cardId==='matriz-convergencia')return ethari.canArtifact(p,r,a);
+    if(['nucleo-de-sobrecarga','grimorio-de-los-secretos'].includes(a.cardId)){
+      return humanTurnNow()&&state.phase==='preparacion'&&!state.response&&!resonantSelection&&p.team.includes(r)&&!r.dead&&r.artifacts.includes(a)&&!a.used
+        &&availableEther(p)>=ethari.costAction(p,r,Number(a.cardId==='grimorio-de-los-secretos'));
+    }
     return Boolean(p===state.players?.[0]&&humanTurnNow()&&!resonantSelection&&!state.response&&['preparacion','recuperacion'].includes(state.phase)&&p.team.includes(r)&&!r.dead&&r.artifacts.includes(a)&&['arnes','dron'].includes(a.cardId)&&!a.used&&availableEther(p)>=ethari.costAction(p,r,1));
+  }
+  function resolveBleeding(r){
+    if(r.dead)return false;
+    const damage=r.bleedCounters||0;
+    if(!damage)return true;
+    r.bleedCounters=0;
+    addLog(`${r.template.name} sufre ${damage} de daño directo por Sangrado.`,'damage');
+    applyDamage(r,damage,ownerOf(r));
+    return !r.dead&&state.screen==='game';
   }
   function canUseArtifactAbility(p,r,a){
     if(canActivateArtifact(p,r,a))return true;
@@ -1545,7 +1592,7 @@
   function canUseVekarAbility(p,r){
     const combat=state.response;
     return Boolean(
-      p&&r&&!r.dead&&state.screen==='game'&&!state.cardSequence&&!state.effectSequence&&!resonantSelection
+      p&&r&&!r.dead&&!r.stunnedUntil&&state.screen==='game'&&!state.cardSequence&&!state.effectSequence&&!resonantSelection
       &&state.phase==='batalla'&&state.players?.[state.activeIndex]===p
       &&combat?.type==='attack'&&!combat.cancelled
       &&combat.attacker?.owner===p&&combat.attacker?.resonant===r
@@ -1554,6 +1601,7 @@
     );
   }
   function canUseResonantAbility(p,r){
+    if(r.stunnedUntil)return false;
     if(r.template.faction==='Ethari'){
       if(['thaelkora','vaelthara'].includes(r.template.id)&&state.response?.attacker?.resonant!==r)return false;
       return ethari.canAbility(p,r);
@@ -1586,6 +1634,22 @@
   async function activateArtifact(p,r,a){
     if(a.cardId==='matriz-convergencia')return ethari.artifact(p,r,a);
     if(!canActivateArtifact(p,r,a))return;
+    if(a.cardId==='nucleo-de-sobrecarga')return activatePaidArtifact(p,r,a,0,()=>{
+      a.used=true;
+      applyDamage(r,1,p);
+      if(!r.dead)r.atkTurn+=2;
+    });
+    if(a.cardId==='grimorio-de-los-secretos'){
+      const team=alive(p), lowest=Math.min(...team.map(ally=>ally.int));
+      const heal=ally=>activatePaidArtifact(p,r,a,1,()=>{
+        a.used=true;
+        const amount=restoreIntegrity(ally,1);
+        addLog(`Grimorio de los Secretos restaura ${amount} INT a ${ally.template.name}.`,'good');
+      });
+      const targets=team.filter(ally=>ally.int===lowest);
+      if(targets.length===1)return heal(targets[0]);
+      return chooseResonant('Grimorio de los Secretos · elige entre los aliados con menor INT',targets,ally=>{if(ally)heal(ally);});
+    }
     return activatePaidArtifact(p,r,a,1,()=>{
       a.used=true;
       if(a.cardId==='arnes'){r.defTurn+=1;addLog(`${r.template.name} obtiene +1 DEF hasta el final del turno.`,'good');}
@@ -2270,7 +2334,7 @@
         <div class="selection-caption"><h3>${escapeHtml(banner.name)}</h3><span>Estandarte</span></div>
       </div>`;
     }).join('');
-    $app.innerHTML=`<div class="setup-wrap"><section class="panel setup-panel squad-panel"><div class="setup-hero"><div class="setup-copy"><p class="eyebrow">PREPARACIÓN DE ESCUADRA</p><h2>Elige a tu escuadra</h2><p>${deck.ready?(config.banners.length?'Elige tres Resonantes y un Estandarte para entrar a la arena.':'Elige tres Resonantes para entrar a la arena.'):'Vista previa de escuadra · Facción en desarrollo.'}</p></div><div class="squad-options"><label class="squad-rival-picker" for="ai-deck"><span>Deck de la IA</span><select id="ai-deck">${rivalDecks.map(option=>`<option value="${option.id}" ${option.id===state.aiDeckId?'selected':''}>${escapeHtml(option.name)}</option>`).join('')}</select></label><label class="squad-rival-picker" for="ai-difficulty"><span>Dificultad</span><select id="ai-difficulty">${Object.entries(AI_DIFFICULTIES).map(([id,label])=>`<option value="${id}" ${id===state.aiDifficulty?'selected':''}>${label}</option>`).join('')}</select></label><label class="squad-rival-picker" for="match-format"><span>Formato</span><select id="match-format"><option value="bo1" ${state.matchFormat!=='bo3'?'selected':''}>Partida rápida (Bo1)</option><option value="bo3" ${state.matchFormat==='bo3'?'selected':''}>Mejor de 3 (Bo3)</option></select></label><button class="btn squad-art-toggle" type="button" data-action="toggle-field-illustrations" aria-label="Mostrar solo la ilustración de los Resonantes en el tablero" aria-pressed="${showFieldIllustrations}">Resonantes en el tablero <strong>${showFieldIllustrations?'Solo ilustración':'Carta completa'}</strong></button></div></div><div class="resonant-picker" style="--squad-columns:${config.resonants.length+bannerIds.length}">${ALL_RESONANTS.filter(r=>config.resonants.includes(r.id)).map(r=>`<div class="selection-card"><button class="resonant-choice ${selected.has(r.id)?'selected':''}" data-action="toggle-team" data-id="${r.id}" type="button" aria-pressed="${selected.has(r.id)}"><img class="setup-card-face" src="${cardImage(r.id)}" alt="Carta de ${r.name}" loading="lazy"><span class="selected-ribbon">${selected.has(r.id)?'EN ESCUADRA':'SELECCIONAR'}</span></button><div class="selection-caption"><h3>${r.name}</h3><span>${r.faction||'Humano'} · ${r.role}</span><div class="selection-stats">${r.atk} ATK · ${r.def} DEF · ${r.maxInt} INT</div></div></div>`).join('')}${banners}</div><div class="setup-footer"><div><button class="btn" type="button" data-action="back-to-decks">← Cambiar deck</button><span class="small-note">Escuadra: <b>${selected.size} de 3</b></span></div><div class="setup-footer-actions">${pvpClient?`<button class="btn pvp-lobby-btn" type="button" data-action="open-pvp-lobby" ${selected.size!==3||!deck.ready||(config.banners.length&&!config.banners.includes(state.selectedBanner))?'disabled':''}>Duelo PvP (Sala privada)</button>`:''}<button class="btn primary launch-button" data-action="start-game" ${selected.size!==3||!deck.ready||(config.banners.length&&!config.banners.includes(state.selectedBanner))?'disabled':''}>${deck.ready?'Entrar a la arena':'Facción en desarrollo'} <span>→</span></button></div></div></section></div>`;
+    $app.innerHTML=`<div class="setup-wrap"><section class="panel setup-panel squad-panel"><div class="setup-hero"><div class="setup-copy"><p class="eyebrow">PREPARACIÓN DE ESCUADRA</p><h2>Elige a tu escuadra</h2><p>${deck.ready?(config.banners.length?'Elige tres Resonantes y un Estandarte para entrar a la arena.':'Elige tres Resonantes para jugar contra la IA sin Estandarte.'):'Vista previa de escuadra · Facción en desarrollo.'}</p></div><div class="squad-options"><label class="squad-rival-picker" for="ai-deck"><span>Deck de la IA</span><select id="ai-deck">${rivalDecks.map(option=>`<option value="${option.id}" ${option.id===state.aiDeckId?'selected':''}>${escapeHtml(option.name)}</option>`).join('')}</select></label><label class="squad-rival-picker" for="ai-difficulty"><span>Dificultad</span><select id="ai-difficulty">${Object.entries(AI_DIFFICULTIES).map(([id,label])=>`<option value="${id}" ${id===state.aiDifficulty?'selected':''}>${label}</option>`).join('')}</select></label><label class="squad-rival-picker" for="match-format"><span>Formato</span><select id="match-format"><option value="bo1" ${state.matchFormat!=='bo3'?'selected':''}>Partida rápida (Bo1)</option><option value="bo3" ${state.matchFormat==='bo3'?'selected':''}>Mejor de 3 (Bo3)</option></select></label><button class="btn squad-art-toggle" type="button" data-action="toggle-field-illustrations" aria-label="Mostrar solo la ilustración de los Resonantes en el tablero" aria-pressed="${showFieldIllustrations}">Resonantes en el tablero <strong>${showFieldIllustrations?'Solo ilustración':'Carta completa'}</strong></button></div></div><div class="resonant-picker" style="--squad-columns:${config.resonants.length+bannerIds.length}">${ALL_RESONANTS.filter(r=>config.resonants.includes(r.id)).map(r=>`<div class="selection-card"><button class="resonant-choice ${selected.has(r.id)?'selected':''}" data-action="toggle-team" data-id="${r.id}" type="button" aria-pressed="${selected.has(r.id)}"><img class="setup-card-face" src="${cardImage(r.id)}" alt="Carta de ${r.name}" loading="lazy"><span class="selected-ribbon">${selected.has(r.id)?'EN ESCUADRA':'SELECCIONAR'}</span></button><div class="selection-caption"><h3>${r.name}</h3><span>${r.faction||'Humano'} · ${r.role}</span><div class="selection-stats">${r.atk} ATK · ${r.def} DEF · ${r.maxInt} INT</div></div></div>`).join('')}${banners}</div><div class="setup-footer"><div><button class="btn" type="button" data-action="back-to-decks">← Cambiar deck</button><span class="small-note">Escuadra: <b>${selected.size} de 3</b></span></div><div class="setup-footer-actions">${pvpClient&&!deck.localOnly?`<button class="btn pvp-lobby-btn" type="button" data-action="open-pvp-lobby" ${selected.size!==3||!deck.ready||(config.banners.length&&!config.banners.includes(state.selectedBanner))?'disabled':''}>Duelo PvP (Sala privada)</button>`:''}<button class="btn primary launch-button" data-action="start-game" ${selected.size!==3||!deck.ready||(config.banners.length&&!config.banners.includes(state.selectedBanner))?'disabled':''}>${deck.ready?'Entrar a la arena':'Facción en desarrollo'} <span>→</span></button></div></div></section></div>`;
   }
   function renderPvpLobby(){
     const deck=selectedDeck();
@@ -2997,9 +3061,11 @@
         const statusBadges=[
           r.dead?'<span class="mat-status-chip is-dead">Derrotado</span>':'',
           r.desfase?`<span class="mat-status-chip is-desfase">Desfase${r.desfasePaid?' · peaje pagado':' · +1 Ether'}</span>`:'',
-          (r.burn||0)>0?`<span class="mat-status-chip is-burn">Quemadura ×${r.burn}</span>`:'',
-          (r.frost||0)>0?`<span class="mat-status-chip is-frost">Escarcha ×${r.frost} · Congelado</span>`:'',
-          r.silenced?'<span class="mat-status-chip is-silenced">Silenciado</span>':''
+          (burnCount(r))>0?`<span class="mat-status-chip is-burn">Quemadura ×${burnCount(r)}</span>`:'',
+          (frostCount(r))>0?`<span class="mat-status-chip is-frost">Escarcha ×${frostCount(r)} · Congelado</span>`:'',
+          r.silenced?'<span class="mat-status-chip is-silenced">Silenciado</span>':'',
+          r.stunnedUntil?'<span class="mat-status-chip is-silenced">Aturdido</span>':'',
+          r.bleedCounters?`<span class="mat-status-chip is-burn">Sangrado ×${r.bleedCounters}</span>`:''
         ].filter(Boolean).join('');
         detail=`<h3>${r.template.name}</h3>${renderSidebarCard(r.template.id,r.template.name)}<p class="small-note">${renderBrandedText(owner.name)} · ${r.template.role}</p><div class="mat-live-stats"><span>${atkNow(r)} ATK</span><span>${defNow(r)} DEF</span><span>${r.int}/${r.template.maxInt} INT</span></div>${statusBadges?`<div class="mat-status-badges">${statusBadges}</div>`:''}<p class="small-note">${r.dead?'Derrotado':r.attacked?'Ya atacó este turno':'Disponible'}${r.desfase?` · Desfase: ${r.desfasePaid?'peaje pagado':'próxima acción +1 Ether'}`:''} · ${r.channel?'Canal ocupado':'Canal disponible'}</p>`;
       }
@@ -3687,7 +3753,7 @@
     else if(act==='start-game'&&state.screen==='setup'){if(state.selected.length===3)startMatch();}
     else if(act==='open-pvp-lobby'&&state.screen==='setup'){
       const deck=selectedDeck(),cfg=deck&&getSavedDeckConfig(deck);
-      if(!pvpClient||!deck?.ready||state.selected.length!==3||(cfg.banners.length&&!cfg.banners.includes(state.selectedBanner)))return;
+      if(!pvpClient||!deck?.ready||deck.localOnly||state.selected.length!==3||(cfg.banners.length&&!cfg.banners.includes(state.selectedBanner)))return;
       pvpState.error='';pvpState.copied=false;pvpState.busy=false;
       state.screen='pvp-lobby';render();
     }

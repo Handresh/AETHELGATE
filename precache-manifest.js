@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "82c5727e86374a5c";
+self.AETHELGATE_VERSION = "ed9bb97e2a658b53";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -14,6 +14,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/artifacts/visor.webp",
   "./assets/cards/card-back.webp",
   "./assets/cards/doctrina-asalto.webp",
+  "./assets/cards/drkonic/artifacts/dagas-dobles.webp",
   "./assets/cards/drkonic/artifacts/espada-de-drkonia.webp",
   "./assets/cards/drkonic/artifacts/garras-de-veyrath.webp",
   "./assets/cards/drkonic/artifacts/gran-martillo-de-guerra.webp",
