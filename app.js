@@ -973,17 +973,16 @@
           const amount=restoreIntegrity(target,target.artifacts.length?3:2);
           addLog(`La IA juega Reparación de Campo en tu Fase Final; ${target.template.name} restaura ${amount} INT.`,'good');
           finishProtocol(ai,repair);
-        });
+        },channeler);
         if(state!==match||state.screen!=='game')return;
       }
     }
     if(!effectsDone){
-      resolveEndTurnBurns(p);
-      if(state.screen!=='game')return;
-      clearEndTurnFrost();
       for(const player of state.players)for(const r of alive(player)){
-        if(r.stunnedUntil<=state.turnNumber)r.stunnedUntil=0;
         if(!r.artifacts.some(a=>a.cardId==='manto-de-proteccion'))continue;
+        if(r.bleedCounters||r.stunnedUntil||r.burnCounters||r.frostCounters||r.silenced||r.desfase||r.provocation){
+          addLog(`Manto de Protección disipa los estados de ${r.template.name}.`,'good');
+        }
         r.bleedCounters=0;
         r.stunnedUntil=0;
         r.burnCounters=0;
@@ -993,6 +992,12 @@
         r.desfasePaid=false;
         r.desfaseExpires=null;
         r.provocation=false;
+      }
+      resolveEndTurnBurns(p);
+      if(state.screen!=='game')return;
+      clearEndTurnFrost();
+      for(const player of state.players)for(const r of alive(player)){
+        if(r.stunnedUntil<=state.turnNumber)r.stunnedUntil=0;
       }
     }
     for(const r of p.team){r.atkTurn=0;r.defTurn=0;}
@@ -1565,7 +1570,8 @@
   function canActivateArtifact(p,r,a){
     if(a.cardId==='matriz-convergencia')return ethari.canArtifact(p,r,a);
     if(['nucleo-de-sobrecarga','grimorio-de-los-secretos'].includes(a.cardId)){
-      return humanTurnNow()&&state.phase==='preparacion'&&!state.response&&!resonantSelection&&p.team.includes(r)&&!r.dead&&r.artifacts.includes(a)&&!a.used
+      const validPhase=state.phase==='preparacion'||(a.cardId==='nucleo-de-sobrecarga'&&state.phase==='recuperacion');
+      return humanTurnNow()&&validPhase&&!state.response&&!resonantSelection&&p.team.includes(r)&&!r.dead&&r.artifacts.includes(a)&&!a.used
         &&availableEther(p)>=ethari.costAction(p,r,Number(a.cardId==='grimorio-de-los-secretos'));
     }
     return Boolean(p===state.players?.[0]&&humanTurnNow()&&!resonantSelection&&!state.response&&['preparacion','recuperacion'].includes(state.phase)&&p.team.includes(r)&&!r.dead&&r.artifacts.includes(a)&&['arnes','dron'].includes(a.cardId)&&!a.used&&availableEther(p)>=ethari.costAction(p,r,1));
@@ -1924,7 +1930,7 @@
       if(ethari.tax(channeler))channeler.desfasePaid=true;
       removeFromHand(owner,card);
       channeler.channel={uid:card.uid,cardId:tpl.id};
-    });
+    },undefined,channeler);
     if(!paid||state!==match||match.screen!=='game')return null;
     const postAllies=alive(owner);
     if(!postAllies.length){finishProtocol(owner,card);return null;}

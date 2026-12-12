@@ -241,7 +241,7 @@
       const ai=rival;
       const card=ai.hand.find(c=>c.cardId==='interferencia'),r=alive(ai).find(r=>!r.channel&&!r.silenced&&p!==ai&&ai.reserve.length>=costAction(ai,r,2));
       if(!card||!r)return false;
-      const ok=await ctx.payThenPlay(ai,costAction(ai,r,2),()=>{if(tax(r))r.desfasePaid=true;ctx.removeFromHand(ai,card);r.channel={...card};});if(!ok)return false;
+      const ok=await ctx.payThenPlay(ai,costAction(ai,r,2),()=>{if(tax(r))r.desfasePaid=true;ctx.removeFromHand(ai,card);r.channel={...card};},undefined,r);if(!ok)return false;
       let cancelled=false;
       if(p.isAI){
         if(p.difficulty!=='easy'&&r.desfase){
@@ -251,7 +251,7 @@
             await ctx.payThenPlay(p,cost(p,contraInfo,ch),()=>{consume(p,ch,contraInfo,{});ctx.removeFromHand(p,contra);ch.channel={...contra};},()=>{
               cancelled=true;ch.channel=null;p.discard.push(contra);
               ctx.addLog(`${p.name} responde con Contrafase y cancela Interferencia Direccional.`,'important');
-            });
+            },ch);
           }
         }
       }else{
