@@ -211,12 +211,27 @@ async function testUxInBrowser() {
     const passResponse = 'document.querySelector("[data-action=resolve-response]")';
     await evaluate(`${resumeButton}.click(); true`);
     await waitFor(`Boolean(${passResponse})`, 'El ataque guardado conserva la oportunidad de responder.');
+    await evaluate(`(() => {
+      window.originalAnimate = Element.prototype.animate;
+      window.pausedStrike = false;
+      Element.prototype.animate = function(...args) {
+        const animation = window.originalAnimate.apply(this,args);
+        if(this.classList.contains('resonant-strike-card')){
+          animation.pause();
+          window.pausedStrike = true;
+        }
+        return animation;
+      };
+      return true;
+    })()`);
     await evaluate(`${passResponse}.click(); true`);
     await waitFor(`(() => {
       const saved = JSON.parse(localStorage.getItem(${JSON.stringify(savedMatchKey)}));
       return saved.phase === 'batalla' && saved.players[1].attacksDeclared === 2
         && saved.response?.attackerId !== ${JSON.stringify(attacker.id)} && Boolean(saved.response?.attackerId);
     })()`, 'Tras resolver el ataque guardado, la IA continúa con otro atacante en la misma Batalla.');
+    assert(await evaluate('Element.prototype.animate = window.originalAnimate; window.pausedStrike'),
+      'El turno avanzó aunque el navegador dejó la animación del ataque en pausa');
     console.log('Reanudación en Edge verificada: Recuperación avanza a Final y un combate pendiente continúa la misma Batalla.');
 
     await loadSavedMatch(battle);
@@ -226,8 +241,23 @@ async function testUxInBrowser() {
     await evaluate(`${coverage}.click(); true`);
     const channel = 'document.querySelector("[data-action=choose-resonant]")';
     await waitFor(`Boolean(${channel})`, 'Canalizador para Cobertura');
+    await evaluate(`(() => {
+      window.originalAnimate = Element.prototype.animate;
+      window.pausedTransfer = false;
+      Element.prototype.animate = function(...args) {
+        const animation = window.originalAnimate.apply(this,args);
+        if(this.classList.contains('card-transfer')){
+          animation.pause();
+          window.pausedTransfer = true;
+        }
+        return animation;
+      };
+      return true;
+    })()`);
     await evaluate(`${channel}.click(); true`);
     await waitFor('document.querySelectorAll(".lifo-link").length === 2', 'La respuesta genera dos eslabones');
+    assert(await evaluate('Element.prototype.animate = window.originalAnimate; window.pausedTransfer'),
+      'La carta se canalizó y abrió la cadena aunque su animación quedó en pausa');
     assert.equal(await evaluate('document.querySelector(".lifo-art").alt'), 'Cobertura Reactiva');
     await evaluate('document.querySelector(".lifo-scene").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); true');
     await waitFor('!document.querySelector(".lifo-scene")', 'Un toque omite la animación');

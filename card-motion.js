@@ -201,9 +201,6 @@
       { opacity: showDestination ? 1 : 0 }
     ], { duration, delay, fill: 'both' });
     const animation = actor.animate(frames, { duration, delay, easing: 'linear', fill: 'both' });
-    // La finalización real del navegador manda, incluso si ralentiza los fotogramas.
-    const completed = animation.finished.catch(() => {}).finally(() => completions.delete(completed));
-    completions.add(completed);
     let cleaned = false;
     const cleanup = () => {
       if (cleaned) return; cleaned = true;
@@ -213,7 +210,17 @@
       if (count) destinations.set(to.key, count); else destinations.delete(to.key);
       syncDestinations();
     };
-    animation.onfinish = cleanup; animation.oncancel = cleanup;
+    let timer;
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(resolve, delay + duration + 350);
+    });
+    const completed = Promise.race([animation.finished.catch(() => {}), deadline]).finally(() => {
+      clearTimeout(timer);
+      if (animation.playState !== 'finished') animation.cancel();
+      cleanup();
+      completions.delete(completed);
+    });
+    completions.add(completed);
     return until;
   }
   function update(cards, boardElement) {
