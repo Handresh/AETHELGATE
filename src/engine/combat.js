@@ -57,11 +57,14 @@
       addLog(`${r.template.name} recibe un contador de Quemadura (${r.burnCounters}/${MAX_BURN_COUNTERS}).`, 'important');
     }
 
-    function addFrostCounter(r) {
-      if (r.dead || frostCount(r) >= MAX_FROST_COUNTERS) return;
-      r.frostCounters = frostCount(r) + 1;
+    function addFrostCounter(r, amount = 1) {
+      const before = frostCount(r);
+      const after = Math.min(MAX_FROST_COUNTERS, before + amount);
+      if (r.dead || before >= after) return;
+      const added = after - before;
+      r.frostCounters = after;
       playAudio('frost');
-      addLog(`${r.template.name} recibe un contador de Escarcha (${r.frostCounters}/${MAX_FROST_COUNTERS}) y pierde ${r.frostCounters} ATK hasta el final del turno.`, 'important');
+      addLog(`${r.template.name} recibe ${added} ${added === 1 ? "contador" : "contadores"} de Escarcha (${r.frostCounters}/${MAX_FROST_COUNTERS}) y pierde ${r.frostCounters} ATK hasta el final del turno.`, 'important');
     }
 
     function clearEndTurnFrost() {
@@ -197,7 +200,7 @@
       const nurenChoice = async () => {
         for (const nuren of alive(defenderOwner)) {
           if (frostCount(attacker) >= MAX_FROST_COUNTERS) break;
-          if (nuren.template.id !== 'nuren' || nuren.dead || nuren.stunnedUntil || nuren.nurenUsedTurn === match.turnNumber) continue;
+          if (nuren.template.id !== 'nuren' || nuren.dead || ethari.isFreezeLocked?.(nuren) || nuren.stunnedUntil || nuren.nurenUsedTurn === match.turnNumber) continue;
           const cost = ethari.costAction(defenderOwner, nuren, 1);
           if (availableEther(defenderOwner) < cost) continue;
           const activate = defenderOwner.isAI || await new Promise(resolve => ask('Nuren: ¿aplicar Escarcha al atacante?', [
@@ -370,7 +373,7 @@
     async function applyNyrakPrevention(target, damage, owner) {
       if (!target || damage <= 0 || !owner) return damage;
       const match = S();
-      const nyrak = alive(owner).find(r => r.template.id === 'nyrak' && !r.stunnedUntil && r.nyrakUsedTurn !== match.turnNumber);
+      const nyrak = alive(owner).find(r => r.template.id === 'nyrak' && !ethari.isFreezeLocked?.(r) && !r.stunnedUntil && r.nyrakUsedTurn !== match.turnNumber);
       if (!nyrak) return damage;
       const prevented = Math.min(2, damage);
       const activate = owner.isAI
@@ -518,7 +521,7 @@
 
     async function offerRhazakCounterattack(rhazak, target, match) {
       const owner = match.players.find(p => p.team.includes(rhazak));
-      if (!owner || rhazak.dead || rhazak.stunnedUntil || target.dead || match.battleCancelledTurn === match.turnNumber) return;
+      if (!owner || rhazak.dead || ethari.isFreezeLocked?.(rhazak) || rhazak.stunnedUntil || target.dead || match.battleCancelledTurn === match.turnNumber) return;
       const activate = owner.isAI
         ? atkNow(rhazak, target) > defNow(target)
         : await new Promise(resolve => ask('Rhazak: ¿contraatacar?', [

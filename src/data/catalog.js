@@ -98,15 +98,18 @@
   ];
 
   const DRKONIC_PROTOCOLS = [
+    {id:'congelacion-permanente',name:'Congelación Permanente',faction:'Drkónic',cost:3,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 3 contadores de Escarcha a un Resonante oponente. Ese Resonante no puede atacar, activar habilidades ni canalizar Protocolos hasta el final del próximo turno.'},
+    {id:'tormenta-de-escarcha',name:'Tormenta de Escarcha',faction:'Drkónic',cost:2,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 1 contador de Escarcha a todos los Resonantes oponentes.'},
+    {id:'carambano-de-hielo',name:'Carámbano de Hielo',faction:'Drkónic',cost:1,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 1 contador de Escarcha a un Resonante oponente.'},
     {id:'barrera-de-escarcha',name:'Barrera de Escarcha',faction:'Drkónic',cost:3,copies:3,speed:'Rápido',text:'En respuesta a la declaración de un ataque enemigo, cancela la Fase de Batalla oponente y todos tus Resonantes aliados obtienen +1 INT.'},
     {id:'cicatrices-de-guerra',name:'Cicatrices de Guerra',faction:'Drkónic',cost:3,copies:1,unique:true,speed:'Permanente',text:'Única. Cada vez que un Resonante Drkónic en tu lado del campo reciba daño, ese Resonante obtiene +1 DEF permanente mientras "Cicatrices de Guerra" esté en juego.'},
-    {id:'embate-igneo',name:'Embate Ígneo',faction:'Drkónic',cost:1,copies:3,speed:'Normal',text:'Aplica Quemadura a un Resonante oponente.'},
-    {id:'herida-voluntaria',name:'Herida Voluntaria',faction:'Drkónic',cost:1,copies:3,speed:'Normal',text:'El Resonante canalizador obtiene -1 INT. Hasta el final del turno el Resonante canalizador obtiene +2 ATK.'},
+    {id:'embate-igneo',name:'Embate Ígneo',faction:'Drkónic',cost:1,copies:3,defaultCopies:2,speed:'Normal',text:'Aplica Quemadura a un Resonante oponente.'},
+    {id:'herida-voluntaria',name:'Herida Voluntaria',faction:'Drkónic',cost:1,copies:3,defaultCopies:2,speed:'Normal',text:'El Resonante canalizador obtiene -1 INT. Hasta el final del turno el Resonante canalizador obtiene +2 ATK.'},
     {id:'intercepcion-oportuna',name:'Intercepción Oportuna',faction:'Drkónic',cost:1,copies:3,speed:'Rápido',text:'En respuesta a que uno de tus Resonantes aliados fuera a ser derrotado en batalla, ese Resonante no recibe daño por batalla este turno y redirige todo el daño hacia el Resonante aliado con mayor Integridad.'},
     {id:'juramento-a-veyrath',name:'Juramento a Veyrath',faction:'Drkónic',cost:4,copies:1,unique:true,speed:'Permanente',text:'Única. Cada vez que un Resonante Drkónic en tu lado del campo reciba daño, ese Resonante obtiene +1 ATK permanente mientras "Juramento a Veyrath" esté en juego.'},
     {id:'levantamiento-de-marea',name:'Levantamiento de Marea',faction:'Drkónic',cost:1,copies:3,speed:'Normal',text:'Un Resonante aliado obtiene +2 INT.'},
     {id:'respuesta-instintiva',name:'Respuesta Instintiva',faction:'Drkónic',cost:2,copies:3,speed:'Rápido',text:'En respuesta a que un Drkónic aliado sea objetivo de un ataque, ese Resonante obtiene +2 DEF hasta el final del combate y aplica Quemadura al Resonante atacante.'},
-    {id:'suelo-de-escarcha',name:'Suelo de Escarcha',faction:'Drkónic',cost:1,copies:3,speed:'Rápido',text:'Un Resonante oponente obtiene -1 ATK hasta el final del combate; si está congelado obtiene -2 ATK en su lugar.'}
+    {id:'suelo-de-escarcha',name:'Suelo de Escarcha',faction:'Drkónic',cost:1,copies:3,defaultCopies:2,speed:'Rápido',text:'Un Resonante oponente obtiene -1 ATK hasta el final del combate; si está congelado obtiene -2 ATK en su lugar.'}
   ];
 
   const BANNER = {id:'doctrina',name:'Doctrina de Asalto',text:'El primer Resonante que ataque en tu turno obtiene +1 ATK durante ese combate.'};

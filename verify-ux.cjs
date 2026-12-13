@@ -438,6 +438,35 @@ async function testUxInBrowser() {
         image.naturalWidth > 0;
     })()`), 'El objetivo del Martillo muestra el efecto y conserva acceso a sus controles');
 
+    const frostProtocols = [
+      ['carambano-de-hielo', [1, 2, 0], false],
+      ['tormenta-de-escarcha', [1, 3, 1], false],
+      ['congelacion-permanente', [3, 2, 0], true]
+    ];
+    for (const [cardId, counters, locked] of frostProtocols) {
+      await setupArtifact('manto-de-proteccion', 'preparacion', (p, opponent) => {
+        p.hand = [{ uid: 'test-frost-protocol', cardId }];
+        p.reserve = Array.from({ length: 4 }, (_, i) => ({ uid: 'frost-ether-' + i, cardId: 'dron' }));
+        p.team.forEach(r => { r.channel = null; });
+        p.team[0].freezeLockedUntil = 5;
+        opponent.team[1].frostCounters = 2;
+      });
+      await evaluate('document.querySelector("[data-type=hand][data-id=test-frost-protocol]").click(); true');
+      await evaluate('document.querySelector("[data-action=play][data-id=test-frost-protocol]").click(); true');
+      await waitFor(`Boolean(${channel})`, 'Selección de canalizador para ' + cardId);
+      assert.equal(await evaluate('document.querySelectorAll("[data-action=choose-resonant]").length'), 2);
+      await evaluate(`${channel}.click(); true`);
+      if (cardId !== 'tormenta-de-escarcha') {
+        await waitFor(`Boolean(${channel}) && document.querySelector(".mat-target-prompt").textContent.includes("oponente")`, 'Selección de objetivo para ' + cardId);
+        await evaluate(`${channel}.click(); true`);
+      }
+      await waitFor(`${saved}.players[0].discard.some(c => c.uid === "test-frost-protocol")`, 'Resolución de ' + cardId);
+      const result = await evaluate(saved);
+      assert.deepEqual(result.players[1].team.map(r => r.frostCounters), counters);
+      assert.equal(result.players[1].team[0].freezeLockedUntil, locked ? 5 : 0);
+      assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
+    }
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();

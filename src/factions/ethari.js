@@ -69,7 +69,7 @@
       return side.owner===p&&!side.resonant.dead?side.resonant:null;
     }
     function channels(p,t){
-      const available=alive(p).filter(r=>!r.channel&&!r.silenced);
+      const available=alive(p).filter(canChannel);
       if(t.id!=='barrera-convergencia')return available;
       const defender=combatRole(p,'defender');
       return available.filter(r=>r===defender);
@@ -239,14 +239,14 @@
         return stopped;
       }
       const ai=rival;
-      const card=ai.hand.find(c=>c.cardId==='interferencia'),r=alive(ai).find(r=>!r.channel&&!r.silenced&&p!==ai&&ai.reserve.length>=costAction(ai,r,2));
+      const card=ai.hand.find(c=>c.cardId==='interferencia'),r=alive(ai).find(r=>canChannel(r)&&p!==ai&&ai.reserve.length>=costAction(ai,r,2));
       if(!card||!r)return false;
       const ok=await ctx.payThenPlay(ai,costAction(ai,r,2),()=>{if(tax(r))r.desfasePaid=true;ctx.removeFromHand(ai,card);r.channel={...card};},undefined,r);if(!ok)return false;
       let cancelled=false;
       if(p.isAI){
         if(p.difficulty!=='easy'&&r.desfase){
           const contra=p.hand.find(c=>c.cardId==='contrafase'),contraInfo=contra&&info('contrafase');
-          const ch=contraInfo&&alive(p).filter(x=>!x.channel&&!x.silenced).sort((a,b)=>cost(p,contraInfo,a)-cost(p,contraInfo,b)).find(x=>p.reserve.length>=cost(p,contraInfo,x));
+          const ch=contraInfo&&alive(p).filter(canChannel).sort((a,b)=>cost(p,contraInfo,a)-cost(p,contraInfo,b)).find(x=>p.reserve.length>=cost(p,contraInfo,x));
           if(contra&&ch){
             await ctx.payThenPlay(p,cost(p,contraInfo,ch),()=>{consume(p,ch,contraInfo,{});ctx.removeFromHand(p,contra);ch.channel={...contra};},()=>{
               cancelled=true;ch.channel=null;p.discard.push(contra);
@@ -269,7 +269,7 @@
       const match=S(),previousLock=match.effectSequence||0;match.effectSequence=previousLock+1;
       try{
         const plan=await prepare(p,t,card);
-        if(S()!==match||r.dead||r.channel||r.silenced)return;
+        if(S()!==match||!canChannel(r))return;
         if(t.id==='eleccion-arcana'&&!p.hand.includes(plan.extra))return;
         if(t.id==='defensa-desfasada'&&!phasedOpponentInCombat(p,'attacker','defender').includes(plan.targets[0]))return;
         if(t.id==='desfase-temporal-protocolo'&&(!alive(p).includes(plan.targets[0])||plan.targets[0].int>=plan.targets[0].template.maxInt))return;
@@ -294,7 +294,7 @@
       }finally{if(S()===match){match.effectSequence=previousLock;ctx.render();ctx.scheduleResponsePass();}}
     }
     async function playAIPreparation(p,canBattle,budget=p.reserve.length){
-      const channels=alive(p).filter(r=>!r.channel);
+      const channels=alive(p).filter(canChannel);
       const opponent=alive(enemy(p));
       const phasedTargets=opponent.filter(r=>r.desfase&&r.defendedCount<2);
       const combo=canBattle&&p.difficulty!=='easy'&&phasedTargets.length>0;
@@ -389,10 +389,16 @@
       const limit = (r.doubleAttack ? 2 : 1) + (r.extraAttack || 0);
       return (r.attackCount || 0) >= limit;
     }
+    function isFreezeLocked(r) {
+      return (r.freezeLockedUntil || 0) >= S().turnNumber && Boolean(r.freezeLockedUntil);
+    }
+    function canChannel(r) {
+      return !r.dead && !r.channel && !r.silenced && !isFreezeLocked(r);
+    }
     function canAttack(p,r,defender){
       const n=r.attackCount||0;
       const valid=x=>!x.dead&&x.defendedCount<2&&(n===0||x.desfase);
-      return !r.dead&&r.archivoLegacyAttackLockTurn!==S().turnNumber&&!attacksSpent(r)&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
+      return !r.dead&&!isFreezeLocked(r)&&r.archivoLegacyAttackLockTurn!==S().turnNumber&&!attacksSpent(r)&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
     }
     async function targeted(attacker,defender){
       const match=S(),response=match.response;
@@ -425,7 +431,7 @@
     }
     function endCombat(attacker,defender){for(const r of [attacker,defender]){r.provocation=false;r.combatsTurn=(r.combatsTurn||0)+1;r.vaelUsed=false;r.thaelkoraUsed=false;}}
     function canAbility(p,r){
-      if(r.dead||r.stunnedUntil||S().cardSequence||S().effectSequence)return false;
+      if(r.dead||r.stunnedUntil||isFreezeLocked(r)||S().cardSequence||S().effectSequence)return false;
       return meetsAbilityConditions(p,r);
     }
     function meetsAbilityConditions(p,r){
@@ -490,7 +496,7 @@
       }finally{if(S()===match){match.effectSequence=0;ctx.render();ctx.scheduleResponsePass();}}
 
     }
-    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,attacksSpent,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
+    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,attacksSpent,isFreezeLocked,canChannel,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
   }
 
   globalThis.Aethelgate = globalThis.Aethelgate || {};
