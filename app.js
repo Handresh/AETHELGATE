@@ -71,9 +71,17 @@
   }
   function syncAccountDecksToStorage(account){
     if(!account||!account.decks)return;
-    try{localStorage.setItem(deckStorageKey,JSON.stringify(account.decks));}catch{}
+    try{
+      const local = JSON.parse(localStorage.getItem(deckStorageKey) || '{}');
+      const synced = { ...account.decks };
+      for(const deck of DECKS){
+        if(deck.localOnly && local?.[deck.id]) synced[deck.id] = local[deck.id];
+      }
+      localStorage.setItem(deckStorageKey,JSON.stringify(synced));
+    }catch{}
   }
   function accountOwnedCount(kind,id){
+    if(selectedDeck()?.localOnly)return Infinity;
     const acc=currentAccount();
     if(!acc)return Infinity;
     if(kind==='resonants')return acc.inventory?.resonants?.includes(id)?1:0;
@@ -89,7 +97,7 @@
   }
   function accountCanBuildDeck(deck){
     if(!deck?.ready)return false;
-    if(deck.localOnly)return !isAuthenticatedAccount();
+    if(deck.localOnly)return true;
     if(!isAuthenticatedAccount())return true;
     const acc=currentAccount();
     if(!acc)return false;
@@ -124,7 +132,6 @@
     return ownedRes<5?{minResonants:3,maxResonants:5}:{minResonants:5,maxResonants:5};
   }
   function getSavedDeckConfig(deck){
-    if(deck.localOnly&&isAuthenticatedAccount())return defaultDeckConfig(deck);
     return savedDeckConfig(deck,deckRuleOptions(deck));
   }
   // Letras de bloque con biseles y cortes inspirados en el logotipo del dorso.
@@ -1052,6 +1059,7 @@
     const t=cardTemplate(card.cardId);
     if(state.cardSequence||state.effectSequence||!t)return false;
     if(isPvpMatch()&&state.response?.type==='attack')return hasPvpResponsePriority()&&hasChannel(p)&&NetProtocol.canPlayPvpAttackResponse(state.response,p,t.id);
+    if(state.response?.type==='ability')return false;
     if(state.response?.type==='protocol')return t.id==='interferencia'&&hasChannel(p)&&state.response.opponent===p&&state.response.targetedArtifactAlly&&!state.response.cancelled;
     if(state.response?.type==='counter')return t.id==='contrafase'&&hasChannel(p)&&ethari.legal(p,t,card);
     if(t.faction==='Ethari'&&t.kind==='protocol')return hasChannel(p)&&ethari.legal(p,t,card);
@@ -1441,7 +1449,7 @@
     const enemy=combatOpponent?.template?combatOpponent:(response?.attacker?.resonant===r?response.defender?.resonant:
       response?.defender?.resonant===r?response.attacker?.resonant:null);
     const combatBonus=enemy?drkonicCombatAtk(r,enemy):0;
-    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r)+adamantiteBonus(r)+combatBonus);
+    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+(r.kryssaraAtk||0)+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r)+adamantiteBonus(r)+combatBonus);
   }
   function adamantiteBonus(r){
     return r.int<=4?r.artifacts.filter(a=>a.cardId==='hombreras-de-adamantita').length:0;
@@ -1558,7 +1566,31 @@
       match.cardSequence=false;
     }
   }
+  function canUseKryssara(p,r){
+    return state.screen==='game'&&state.players[state.activeIndex]===p
+      &&['preparacion','batalla'].includes(state.phase)&&!state.response&&!state.cardSequence&&!state.effectSequence
+      &&!resonantSelection&&!r.dead&&!r.stunnedUntil&&!ethari.isFreezeLocked(r)&&!r.abilityUsed
+      &&availableEther(p)>=ethari.costAction(p,r,0)
+      &&state.players.some(player=>alive(player).some(ally=>frostCount(ally)>0));
+  }
+  async function activateKryssara(p,r){
+    if(!canUseKryssara(p,r)||!ethari.payAction(p,r,0)||!resolveBleeding(r))return;
+    const match=state;
+    r.abilityUsed=true;
+    applyDamage(r,1,p);
+    if(r.dead||match.screen!=='game'){render();return;}
+    if(!await showResonantAbility(p,r)||state!==match)return;
+    const cancelled=await chain.waitForResponse({type:'ability',owner:p,origin:r,cardId:r.template.id});
+    if(state!==match||match.screen!=='game')return;
+    if(!cancelled&&!r.dead){
+      const cleared=clearEndTurnFrost();
+      r.kryssaraAtk=(r.kryssaraAtk||0)+cleared;
+      addLog(`Kryssara disipa ${cleared} de Escarcha y obtiene +${cleared} ATK hasta el final de su siguiente combate.`,'good');
+    }
+    render();
+  }
   async function activateResonant(p,r){
+    if(r.template.id==='kryssara')return activateKryssara(p,r);
     if(r.template.faction==='Ethari')return ethari.ability(p,r);
     if(r.dead||state.screen!=='game'||state.phase!=='preparacion'||p!==state.players[state.activeIndex]||resonantSelection)return;
     if(r.template.id==='ashira'){
@@ -1654,6 +1686,7 @@
       return ethari.canAbility(p,r);
     }
     if(p!==state.players?.[0]||state.screen!=='game'||r.dead||resonantSelection)return false;
+    if(r.template.id==='kryssara')return canUseKryssara(p,r);
     if(r.template.id==='ashira')return humanTurnNow()&&state.phase==='preparacion';
     if(r.template.id==='darek')return state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!r.abilityUsed&&availableEther(p)>=1;
     if(r.template.id==='nyra')return canResonantAttack(p,r)&&!r.abilityUsed&&r.artifacts.length>0&&availableEther(p)>=1;
@@ -2041,7 +2074,7 @@
     }
   }
   function defeat(r,owner){
-    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.freezeLockedUntil=0;
+    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.freezeLockedUntil=0;r.kryssaraAtk=0;
     addCombatFX('defeat',{target:combatRef(r)},1400);
     playAudio('defeat');
     for(const a of r.artifacts)owner.discard.push({uid:a.uid,cardId:a.cardId});r.artifacts=[];
@@ -3268,6 +3301,9 @@
       action='Resolver Interferencia';
       const original=cardTemplate(r.originalCardId);
       if(original)summary=`<p class="mat-response-hint">${pvp?escapeHtml(rivalLabel):'La IA'} intenta cancelar ${escapeHtml(original.name)}.</p>`;
+    }else if(r.type==='ability'){
+      title='Respuesta a la habilidad';
+      action='Resolver habilidad';
     }else{
       title='Respuesta al Protocolo';
       action='Resolver Protocolo';
@@ -3806,8 +3842,8 @@
     }
     else if(act==='save-deck'&&state.screen==='deck-detail'&&state.deckEditing){
       const deck=selectedDeck(),errors=deckErrors(deck,state.deckDraft,deckRuleOptions(deck));if(errors.length){state.deckNotice=errors.join(' ');render();return;}
-      try{let stored;try{stored=JSON.parse(localStorage.getItem(deckStorageKey)||'{}');}catch{stored={};}if(!stored||typeof stored!=='object'||Array.isArray(stored))stored={};stored[state.deckId]=clone(state.deckDraft);localStorage.setItem(deckStorageKey,JSON.stringify(stored));state.deckEditing=false;state.deckNotice=isAuthenticatedAccount()?'Guardando deck en tu cuenta...':'Cambios guardados en este dispositivo.';}catch{state.deckNotice='No se pudieron guardar los cambios en este dispositivo. Puedes volver a intentarlo.';}
-      if(isAuthenticatedAccount()&&!state.deckEditing){
+      try{let stored;try{stored=JSON.parse(localStorage.getItem(deckStorageKey)||'{}');}catch{stored={};}if(!stored||typeof stored!=='object'||Array.isArray(stored))stored={};stored[state.deckId]=clone(state.deckDraft);localStorage.setItem(deckStorageKey,JSON.stringify(stored));state.deckEditing=false;state.deckNotice=isAuthenticatedAccount()&&!deck.localOnly?'Guardando deck en tu cuenta...':'Cambios guardados en este dispositivo.';}catch{state.deckNotice='No se pudieron guardar los cambios en este dispositivo. Puedes volver a intentarlo.';}
+      if(isAuthenticatedAccount()&&!deck.localOnly&&!state.deckEditing){
         const deckId=state.deckId,draft=clone(state.deckDraft);
         accountClient.saveDeck(deckId,draft).then(acc=>{
           syncAccountDecksToStorage(acc);

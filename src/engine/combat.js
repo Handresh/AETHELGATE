@@ -9,7 +9,7 @@
     const cardTemplate = ctx.cardTemplate || Catalog?.cardTemplate;
     const ethari = ctx.ethari || {};
     const alive = ctx.alive || (p => p.team.filter(r => !r.dead));
-    const atkNow = ctx.atkNow || (r => Math.max(0, r.template.atk + (r.atkTurn || 0) + (r.atkCombat || 0)));
+    const atkNow = ctx.atkNow || (r => Math.max(0, r.template.atk + (r.atkTurn || 0) + (r.atkCombat || 0) + (r.kryssaraAtk || 0)));
     const defNow = ctx.defNow || (r => Math.max(0, r.template.def + (r.defTurn || 0) + (r.defCombat || 0)));
     const availableEther = ctx.availableEther || (p => p.reserve.length);
     const combatRef = ctx.combatRef || (resonant => ({ side: S().players.findIndex(p => p.team.includes(resonant)), id: resonant.template.id }));
@@ -68,14 +68,17 @@
     }
 
     function clearEndTurnFrost() {
+      let cleared = 0;
       for (const owner of S().players) {
         for (const r of owner.team) {
           const count = frostCount(r);
           if (!count) continue;
           r.frostCounters = 0;
+          cleared += count;
           addLog(`Se disipa la Escarcha de ${r.template.name}; recupera ${count} ATK.`, 'good');
         }
       }
+      return cleared;
     }
 
     function resolveEndTurnBurns(active) {
@@ -493,6 +496,8 @@
             damagedTarget = outcome.target;
             appliedDamage = outcome.damage;
           }
+          attacker.kryssaraAtk = 0;
+          defender.kryssaraAtk = 0;
           addLog(a === d ? `Combate: ATK ${a} y DEF ${d}; no hay daño.` : `Combate: ATK ${a} contra DEF ${d}.`);
           if (damagedTarget === defender && defender.template.id === 'rhazak' && appliedDamage > 0 && !defender.dead && !attacker.dead && match.battleCancelledTurn !== match.turnNumber) {
             await offerRhazakCounterattack(defender, attacker, match);
