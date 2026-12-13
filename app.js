@@ -1061,7 +1061,7 @@
     if(t.id==='reparacion') return hasChannel(p)&&state.phase==='final'&&state.activeIndex!==state.players.indexOf(p)&&alive(p).some(r=>r.damageThisTurn>0&&r.int<r.template.maxInt);
     if(t.id==='cobertura'||t.id==='escudo-ultima')return hasChannel(p)&&Boolean(state.response&&state.response.type==='attack'&&state.response.defender.owner===p);
     if(t.id==='respuesta-instintiva')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!state.response.defender.resonant.dead&&state.response.defender.resonant.template.faction==='Drkónic');
-    if(t.id==='suelo-de-escarcha')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&alive(state.players[1-state.players.indexOf(p)]).length);
+    if(['suelo-de-escarcha','tormenta-de-escarcha','carambano-de-hielo'].includes(t.id))return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&alive(state.players[1-state.players.indexOf(p)]).length);
     if(t.id==='barrera-de-escarcha')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.attacker?.owner!==p);
     return false;
   }
@@ -1339,7 +1339,10 @@
       }else if(p.isAI){
         targets.sort((a,b)=>(permanent?Number(ethari.isFreezeLocked(a))-Number(ethari.isFreezeLocked(b)):0)
           ||atkNow(b)-atkNow(a)||frostCount(a)-frostCount(b));
-        apply(targets[0]);
+        const attacker=state.response?.attacker?.resonant;
+        const target=t.id==='carambano-de-hielo'&&targets.includes(attacker)&&frostCount(attacker)<MAX_FROST_COUNTERS
+          ?attacker:targets[0];
+        apply(target);
         finishProtocol(p,card);
       }else{
         chooseResonant(`${t.name}: elige un Resonante oponente`,targets,target=>{

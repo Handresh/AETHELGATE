@@ -205,6 +205,12 @@
 
       if (await tryPlayDefenseProtocol('barrera-de-escarcha', isLethal() || incomingDamage() >= 3) === 'aborted') return false;
       if (await tryPlayDefenseProtocol('respuesta-instintiva', r.template.faction === 'Drkónic' && (isLethal() || incomingDamage() >= 2 || ai.difficulty === 'hard')) === 'aborted') return false;
+      const frostAttacker = response?.attacker?.resonant;
+      const canWeakenAttacker = () => frostAttacker && (frostAttacker.frostCounters || 0) < 3;
+      const needsDefense = () => isLethal() || incomingDamage() >= 2 || ai.difficulty === 'hard';
+      if (await tryPlayDefenseProtocol('tormenta-de-escarcha', canWeakenAttacker() && needsDefense()
+        && alive(opponentOf(ai)).filter(target => (target.frostCounters || 0) < 3).length >= 2) === 'aborted') return false;
+      if (await tryPlayDefenseProtocol('carambano-de-hielo', canWeakenAttacker() && needsDefense()) === 'aborted') return false;
       if (await tryPlayDefenseProtocol('suelo-de-escarcha', isLethal() || incomingDamage() >= 2 || ai.difficulty === 'hard') === 'aborted') return false;
       if (await tryPlayDefenseProtocol('cobertura', isLethal() || incomingDamage() >= 2 || ai.difficulty === 'hard') === 'aborted') return false;
       if (await tryPlayDefenseProtocol('escudo-ultima', !(response.preventRemaining > 0) && (isLethal() || incomingDamage() >= 3 || (ai.difficulty === 'hard' && incomingDamage() >= 2 && r.artifacts.length >= 2))) === 'aborted') return false;
@@ -405,10 +411,7 @@
         if (await tryPlayNormalProtocol('levantamiento-de-marea', () => alive(p).some(r => r.template.maxInt - r.int >= (p.difficulty === 'hard' ? 1 : 2)))) continue;
         if (await tryPlayNormalProtocol('herida-voluntaria', () => canEnterBattle() && alive(p).some(r => ethari.canChannel(r) && r.int >= 2), (a, b) => (Number(b.int > 1) - Number(a.int > 1)) || (b.int - a.int))) continue;
         const rivals = alive(opponentOf(p));
-        const canAddFrost = r => (r.frostCounters || 0) < 3;
         if (await tryPlayNormalProtocol('congelacion-permanente', () => rivals.some(r => !ethari.isFreezeLocked(r)))) continue;
-        if (await tryPlayNormalProtocol('tormenta-de-escarcha', () => canEnterBattle() && rivals.filter(canAddFrost).length >= 2)) continue;
-        if (await tryPlayNormalProtocol('carambano-de-hielo', () => canEnterBattle() && rivals.some(canAddFrost))) continue;
         if (await tryPlayNormalProtocol('embate-igneo', () => alive(opponentOf(p)).some(r => (r.burnCounters || 0) < 3))) continue;
         const update = p.hand.find(c => c.cardId === 'actualizacion' && budget >= effectiveCost(p, cardTemplate(c.cardId)) && p.hand.length < 5 && p.deck.length >= 2);
         if (update) { await playCard(p, update); continue; }

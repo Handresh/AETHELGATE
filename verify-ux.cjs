@@ -444,15 +444,27 @@ async function testUxInBrowser() {
       ['congelacion-permanente', [3, 2, 0], true]
     ];
     for (const [cardId, counters, locked] of frostProtocols) {
-      await setupArtifact('manto-de-proteccion', 'preparacion', (p, opponent) => {
+      const configure = (p, opponent) => {
         p.hand = [{ uid: 'test-frost-protocol', cardId }];
         p.reserve = Array.from({ length: 4 }, (_, i) => ({ uid: 'frost-ether-' + i, cardId: 'dron' }));
         p.team.forEach(r => { r.channel = null; });
         p.team[0].freezeLockedUntil = 5;
         opponent.team[1].frostCounters = 2;
-      });
+      };
+      await setupArtifact('manto-de-proteccion', 'preparacion', configure);
       await evaluate('document.querySelector("[data-type=hand][data-id=test-frost-protocol]").click(); true');
-      await evaluate('document.querySelector("[data-action=play][data-id=test-frost-protocol]").click(); true');
+      if (locked) {
+        await evaluate('document.querySelector("[data-action=play][data-id=test-frost-protocol]").click(); true');
+      } else {
+        assert.equal(await evaluate('Boolean(document.querySelector("[data-action=play][data-id=test-frost-protocol]"))'), false);
+        const quickBattle = structuredClone(battle);
+        configure(...quickBattle.players);
+        await loadSavedMatch(quickBattle);
+        await evaluate(`${resumeButton}.click(); true`);
+        const frostResponse = 'document.querySelector(".mat-response-card [data-id=test-frost-protocol]")';
+        await waitFor(`Boolean(${frostResponse})`, 'Respuesta rápida disponible para ' + cardId);
+        await evaluate(`${frostResponse}.click(); true`);
+      }
       await waitFor(`Boolean(${channel})`, 'Selección de canalizador para ' + cardId);
       assert.equal(await evaluate('document.querySelectorAll("[data-action=choose-resonant]").length'), 2);
       await evaluate(`${channel}.click(); true`);
@@ -464,6 +476,7 @@ async function testUxInBrowser() {
       const result = await evaluate(saved);
       assert.deepEqual(result.players[1].team.map(r => r.frostCounters), counters);
       assert.equal(result.players[1].team[0].freezeLockedUntil, locked ? 5 : 0);
+      if (!locked) assert(result.response.links.some(link => link.cardId === cardId));
       assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
     }
 
