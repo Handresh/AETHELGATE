@@ -55,3 +55,9 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 - Una partida empatada en una serie al Mejor de 3 no otorga victoria ni habilita ajustes de Banca o Side Deck.
 - Quien inicia la siguiente partida tras un empate se decide mediante Piedra, Papel o Tijeras.
 
+
+
+## Kryssara, Encantadora de Escarcha
+
+- Puede activar su habilidad una vez por turno propio en Preparación o Batalla, fuera de una ventana de respuesta.
+- Autoinflige 1 punto de daño como coste. Disipa todos los contadores de Escarcha de ambos lados del campo y gana +1 ATK por cada contador disipado hasta el final de su siguiente combate.

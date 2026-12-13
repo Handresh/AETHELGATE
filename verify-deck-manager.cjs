@@ -90,9 +90,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     await evaluate('document.querySelector("[data-action=choose-deck][data-id=drkonic]").click();true');
     assert(await evaluate('document.querySelector(".deck-totals").textContent.includes("50/50")'));
     await evaluate(`(async()=>{
+      document.querySelector('[data-action=edit-deck]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=rhazak][data-change="-1"]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=kryssara][data-change="1"]').click();
+      document.querySelector('[data-action=save-deck]').click();
       document.querySelector('[data-action=play-deck]').click();
       if(document.querySelector('[data-action=choose-match-banner]'))throw Error('Los Drkónics juegan sin Estandarte');
-      for(const id of ['ashira','nyrak','rhazak']) document.querySelector('[data-action=toggle-team][data-id='+id+']').click();
+      for(const id of ['ashira','nyrak','kryssara']) document.querySelector('[data-action=toggle-team][data-id='+id+']').click();
       document.querySelector('[data-action=start-game]').click();
       const random=Math.random;
       Math.random=()=>0;

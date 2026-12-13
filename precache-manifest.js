@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "aae8d195fec0b8a2";
+self.AETHELGATE_VERSION = "5a66a1fb9e62d9e3";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -42,6 +42,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/protocols/suelo-de-escarcha.webp",
   "./assets/cards/drkonic/protocols/tormenta-de-escarcha.webp",
   "./assets/cards/drkonic/resonants/ashira.webp",
+  "./assets/cards/drkonic/resonants/kryssara.webp",
   "./assets/cards/drkonic/resonants/nuren.webp",
   "./assets/cards/drkonic/resonants/nyrak.webp",
   "./assets/cards/drkonic/resonants/rhazak.webp",

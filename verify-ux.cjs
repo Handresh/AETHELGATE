@@ -480,6 +480,40 @@ async function testUxInBrowser() {
       assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
     }
 
+
+    const kryssaraCard = 'document.querySelector("[data-type=resonant][data-id=kryssara]")';
+    const kryssaraAbility = 'document.querySelector("[data-action=ability][data-id=kryssara]")';
+    for (const [phase, integrity] of [['preparacion', 10], ['batalla', 10], ['preparacion', 1]]) {
+      await setupArtifact('manto-de-proteccion', phase, (p, opponent) => {
+        Object.assign(p.team[0], { id: 'kryssara', int: integrity, frostCounters: 1, artifacts: [] });
+        opponent.team[1].frostCounters = 2;
+      });
+      await evaluate(`${kryssaraCard}.click(); true`);
+      await waitFor(`Boolean(${kryssaraAbility})`, 'Kryssara disponible en ' + phase);
+      await evaluate(`${kryssaraAbility}.click(); true`);
+      const caster = saved + '.players[0].team[0]';
+      if (integrity === 1) {
+        await waitFor(`${caster}.dead`, 'El coste letal derrota a Kryssara');
+        assert.equal(await evaluate(`${saved}.players[1].team[1].frostCounters`), 2);
+      } else {
+        await waitFor(`${caster}.kryssaraAtk === 3`, 'Kryssara gana +3 ATK');
+        assert.equal(await evaluate(`${caster}.int`), 9);
+        assert.equal(await evaluate('document.querySelectorAll(".mat-frost-fx").length'), 0);
+        assert.equal(await evaluate(`${caster}.abilityUsed`), true);
+        assert.equal(await evaluate(`${kryssaraCard}.click(); Boolean(${kryssaraAbility})`), false);
+      }
+    }
+    const kryssaraCombat = structuredClone(battle);
+    const defenderWithBonus = kryssaraCombat.players[0].team[0];
+    Object.assign(defenderWithBonus, { id: 'kryssara', int: 10, kryssaraAtk: 3 });
+    kryssaraCombat.response.defenderId = 'kryssara';
+    await loadSavedMatch(kryssaraCombat);
+    await evaluate(`${resumeButton}.click(); true`);
+    await waitFor(`Boolean(${passResponse})`, 'Combate de Kryssara tras reanudar');
+    assert.equal(await evaluate(`${saved}.players[0].team[0].kryssaraAtk`), 3);
+    await evaluate(`${passResponse}.click(); true`);
+    await waitFor(`${saved}.players[0].team[0].kryssaraAtk === 0`, 'El aumento termina al concluir el combate');
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();
