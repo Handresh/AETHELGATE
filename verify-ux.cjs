@@ -307,6 +307,7 @@ async function testUxInBrowser() {
       p.hand=[];
       Object.assign(p.team[0],{int:1,burnCounters:3,frostCounters:3,bleedCounters:1,stunnedUntil:5});
       p.team[1].burnCounters=1;
+      p.team[2].burnCounters=2;
       p.team[2].frostCounters=1;
       opponent.hand=[{uid:'test-repair',cardId:'reparacion'}];
       opponent.reserve=[{uid:'test-ether1',cardId:'dron'},{uid:'test-ether2',cardId:'dron'}];
@@ -329,15 +330,15 @@ async function testUxInBrowser() {
       ]).sort();
     })()`);
     assert.deepEqual(frostLayers, [['1',false,'none'],['2',true,'none'],['3',false,'none']]);
-    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),2);
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),3);
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-stun-fx").length'),1);
-    assert(await evaluate(`(async () => {
-      const fx = document.querySelector('.mat-burn-fx');
+    const burns = await evaluate(`Promise.all([...document.querySelectorAll('.mat-field-card > .mat-burn-fx')].map(async fx => {
       const image = new Image();
-      image.src = 'assets/burn.webp';
+      image.src = getComputedStyle(fx).backgroundImage.slice(5,-2);
       await image.decode();
-      return getComputedStyle(fx).backgroundImage.includes('burn.webp') && image.naturalWidth > 0;
-    })()`), 'La textura animada de Quemadura se carga en el tablero');
+      return [fx.dataset.burn, image.src.split('/').pop()];
+    }))`);
+    assert.deepEqual(burns.sort(), [['1','burn.webp'],['2','burn-2.webp'],['3','burn-3.webp']]);
     assert(await evaluate(`[...document.querySelectorAll('.mat-burn-fx')].every(fx =>
       getComputedStyle(fx).pointerEvents === 'none' &&
       Number(getComputedStyle(fx).zIndex) < Number(getComputedStyle(fx.parentNode.querySelector('.mat-res-stats')).zIndex)

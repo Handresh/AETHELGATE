@@ -1900,7 +1900,7 @@
     const count=burnCount(r);
     if(!count||r.dead)return '';
     const label=`Quemadura: ${count} de ${MAX_BURN_COUNTERS} contadores`;
-    return `<span class="mat-burn-fx" aria-hidden="true"></span><span class="mat-burn-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
+    return `<span class="mat-burn-fx" data-burn="${count}" aria-hidden="true"></span><span class="mat-burn-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
   }
   function renderFrostCounter(r){
     const count=frostCount(r);
