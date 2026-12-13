@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "2e290f9f1ef3e921";
+self.AETHELGATE_VERSION = "ddc0699e97081250";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -92,6 +92,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/resonants/kaeila.webp",
   "./assets/cards/resonants/kaira.webp",
   "./assets/cards/resonants/nyra.webp",
+  "./assets/exhausted.webp",
   "./assets/frost-1.webp",
   "./assets/frost-2.webp",
   "./assets/frost-3.webp",

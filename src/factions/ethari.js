@@ -385,11 +385,14 @@
       if(alive(enemy(owner(r))).some(x=>x.desfase))n+=r.artifacts.filter(a=>a.cardId==='egida-vaelica').length;
       return n;
     }
+    function attacksSpent(r){
+      const limit = (r.doubleAttack ? 2 : 1) + (r.extraAttack || 0);
+      return (r.attackCount || 0) >= limit;
+    }
     function canAttack(p,r,defender){
       const n=r.attackCount||0;
-      const limit=Math.max(1,r.doubleAttack?2:1)+(r.extraAttack||0);
       const valid=x=>!x.dead&&x.defendedCount<2&&(n===0||x.desfase);
-      return !r.dead&&r.archivoLegacyAttackLockTurn!==S().turnNumber&&n<limit&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
+      return !r.dead&&r.archivoLegacyAttackLockTurn!==S().turnNumber&&!attacksSpent(r)&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
     }
     async function targeted(attacker,defender){
       const match=S(),response=match.response;
@@ -487,7 +490,7 @@
       }finally{if(S()===match){match.effectSequence=0;ctx.render();ctx.scheduleResponsePass();}}
 
     }
-    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
+    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,attacksSpent,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
   }
 
   globalThis.Aethelgate = globalThis.Aethelgate || {};

@@ -1896,6 +1896,28 @@
       layer.remove();
     }
   }
+  // Keep the pulse in sync when the board is rebuilt during combat.
+  const attackVisuals = new WeakMap();
+  function renderAttackStatus(r, spent) {
+    if (r.dead) {
+      attackVisuals.delete(r);
+      return '';
+    }
+    const previous = attackVisuals.get(r);
+    const now = performance.now();
+    const changedAt = previous && previous.spent !== spent ? now : previous?.changedAt;
+    attackVisuals.set(r, { spent, changedAt });
+    const elapsed = changedAt == null ? Infinity : now - changedAt;
+    const delay = elapsed < 850 ? `style="animation-delay:-${elapsed}ms"` : '';
+    const pulse = delay
+      ? `<span aria-hidden="true" class="mat-attack-pulse" ${delay}></span>`
+      : '';
+    const icon = spent
+      ? `<span class="mat-exhausted-icon" ${delay} role="img" aria-label="Agotado, sin ataques restantes"></span>`
+      : '';
+    return pulse + icon;
+  }
+
   function renderBurnCounter(r){
     const count=burnCount(r);
     if(!count||r.dead)return '';
@@ -2940,7 +2962,8 @@
         const stunFX=stunned
           ? `<span class="mat-stun-fx" aria-hidden="true">${stun? `<span class="mat-stun-impact" style="animation-delay:${stun.start-Date.now()}ms"></span>`:''}</span><span class="mat-stun-chip">Aturdido</span>`
           : '';
-        const stats=`${renderBurnCounter(r)}${renderFrostCounter(r)}${stunFX}<span class="mat-res-stats">
+        const spent = !r.dead && ethari.attacksSpent(r);
+        const stats=`${renderBurnCounter(r)}${renderFrostCounter(r)}${stunFX}${renderAttackStatus(r, spent)}<span class="mat-res-stats">
           ${[['attack','Ataque',atkNow(r)],['defense','Defensa',defNow(r)]].map(([kind,label,value])=>
             `<svg class="mat-stat-orb mat-stat-${kind}" viewBox="0 0 48 48" role="img" aria-label="${label}: ${value}">
               <circle class="mat-stat-shell" cx="24" cy="24" r="22"/>
@@ -2979,7 +3002,7 @@
           const cls=result.target==='defender'?'is-favorable':result.target==='attacker'?'is-recoil':'is-neutral';
           return `<span class="mat-combat-preview ${cls}" role="status" aria-label="Resultado estimado: ${label}">${label}</span>`;
         })();
-        pieces+=slot(x-resonant.width/2,resonant.top,resonant.width,resonant.height,`${face(r.template.id,`data-action="${eligible?'choose-resonant':'focus-mat'}" data-type="resonant" data-side="${side}" data-id="${r.template.id}" ${hit?`style="animation-delay:${hit.start-Date.now()}ms"`:''}`,abilityReady?'mat-ability-ready':'')}${channelCard}${stats}${renderIntegrityOrb(r,side)}${(r.desfase||r.desfaseFadeUntil>Date.now())&&!r.dead?`<span class="mat-desfase-echoes ${!r.desfase?'mat-desfase-ending':''}" ${!r.desfase?`style="animation-delay:${Math.min(0,r.desfaseFadeUntil-Date.now()-1000)}ms"`:''} aria-hidden="true">${[0,1,2,3].map(i=>`<img class="mat-desfase-echo echo-${i} ${fieldIllustration(r.template.id)?'mat-illustration-echo':''}" src="${fieldImage(r.template.id)}" alt="">`).join('')}</span>${r.desfase&&!r.desfasePaid?'<span class="mat-desfase-dot" role="img" aria-label="Desfase: pago de 1 Ether pendiente" title="Desfase: pago de 1 Ether pendiente"></span>':''}`:''}${targetMarker}${previewBadge}${damageFX}${healFX}${blockFX}${abilityMenu}${fieldActions?`<div class="mat-res-controls" role="group" aria-label="Acciones de ${r.template.name}">${fieldActions}</div>`:''}`,`mat-field-card ${isOppVisual?'mat-opponent-field':''} ${abilityOpen||permanentOpen?'mat-ability-menu-open':''} ${eligible?'mat-eligible':''} ${fieldActions?'mat-has-controls':''} ${attacking?'mat-attacking':''} ${hit?'mat-hit':''} ${heal?'mat-heal':''} ${block?'mat-blocked':''} ${defeatFX?'mat-defeat-burst':''} ${r.dead?'mat-defeated':''} ${r.desfase?'mat-phased':''} ${selected?'mat-selected':''}`);
+        pieces+=slot(x-resonant.width/2,resonant.top,resonant.width,resonant.height,`${face(r.template.id,`data-action="${eligible?'choose-resonant':'focus-mat'}" data-type="resonant" data-side="${side}" data-id="${r.template.id}" ${hit?`style="animation-delay:${hit.start-Date.now()}ms"`:''}`,abilityReady?'mat-ability-ready':'')}${channelCard}${stats}${renderIntegrityOrb(r,side)}${(r.desfase||r.desfaseFadeUntil>Date.now())&&!r.dead?`<span class="mat-desfase-echoes ${!r.desfase?'mat-desfase-ending':''}" ${!r.desfase?`style="animation-delay:${Math.min(0,r.desfaseFadeUntil-Date.now()-1000)}ms"`:''} aria-hidden="true">${[0,1,2,3].map(i=>`<img class="mat-desfase-echo echo-${i} ${fieldIllustration(r.template.id)?'mat-illustration-echo':''}" src="${fieldImage(r.template.id)}" alt="">`).join('')}</span>${r.desfase&&!r.desfasePaid?'<span class="mat-desfase-dot" role="img" aria-label="Desfase: pago de 1 Ether pendiente" title="Desfase: pago de 1 Ether pendiente"></span>':''}`:''}${targetMarker}${previewBadge}${damageFX}${healFX}${blockFX}${abilityMenu}${fieldActions?`<div class="mat-res-controls" role="group" aria-label="Acciones de ${r.template.name}">${fieldActions}</div>`:''}`,`mat-field-card ${spent?'mat-exhausted':''} ${isOppVisual?'mat-opponent-field':''} ${abilityOpen||permanentOpen?'mat-ability-menu-open':''} ${eligible?'mat-eligible':''} ${fieldActions?'mat-has-controls':''} ${attacking?'mat-attacking':''} ${hit?'mat-hit':''} ${heal?'mat-heal':''} ${block?'mat-blocked':''} ${defeatFX?'mat-defeat-burst':''} ${r.dead?'mat-defeated':''} ${r.desfase?'mat-phased':''} ${selected?'mat-selected':''}`);
         if(r.artifacts.length){
           const chosen=!isOppVisual&&state.fieldAbilityMenu?.type==='artifact'&&state.fieldAbilityMenu.resId===r.template.id?r.artifacts.find(a=>a.uid===state.fieldAbilityMenu.uid):null;
           const actions=chosen?renderEquippedArtifactActions(p,r,chosen):'';
@@ -3087,7 +3110,7 @@
           r.stunnedUntil?'<span class="mat-status-chip is-silenced">Aturdido</span>':'',
           r.bleedCounters?`<span class="mat-status-chip is-burn">Sangrado ×${r.bleedCounters}</span>`:''
         ].filter(Boolean).join('');
-        detail=`<h3>${r.template.name}</h3>${renderSidebarCard(r.template.id,r.template.name)}<p class="small-note">${renderBrandedText(owner.name)} · ${r.template.role}</p><div class="mat-live-stats"><span>${atkNow(r)} ATK</span><span>${defNow(r)} DEF</span><span>${r.int}/${r.template.maxInt} INT</span></div>${statusBadges?`<div class="mat-status-badges">${statusBadges}</div>`:''}<p class="small-note">${r.dead?'Derrotado':r.attacked?'Ya atacó este turno':'Disponible'}${r.desfase?` · Desfase: ${r.desfasePaid?'peaje pagado':'próxima acción +1 Ether'}`:''} · ${r.channel?'Canal ocupado':'Canal disponible'}</p>`;
+        detail=`<h3>${r.template.name}</h3>${renderSidebarCard(r.template.id,r.template.name)}<p class="small-note">${renderBrandedText(owner.name)} · ${r.template.role}</p><div class="mat-live-stats"><span>${atkNow(r)} ATK</span><span>${defNow(r)} DEF</span><span>${r.int}/${r.template.maxInt} INT</span></div>${statusBadges?`<div class="mat-status-badges">${statusBadges}</div>`:''}<p class="small-note">${r.dead?'Derrotado':ethari.attacksSpent(r)?'Agotado · Sin ataques restantes':'Disponible'}${r.desfase?` · Desfase: ${r.desfasePaid?'peaje pagado':'próxima acción +1 Ether'}`:''} · ${r.channel?'Canal ocupado':'Canal disponible'}</p>`;
       }
     }
     const turnFX=[...combatFX].reverse().find(f=>f.kind==='turn'&&f.end>Date.now());
