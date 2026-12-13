@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "ddc0699e97081250";
+self.AETHELGATE_VERSION = "3defab97dd250ea9";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -30,7 +30,9 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/artifacts/manto-de-proteccion.webp",
   "./assets/cards/drkonic/artifacts/nucleo-de-sobrecarga.webp",
   "./assets/cards/drkonic/protocols/barrera-de-escarcha.webp",
+  "./assets/cards/drkonic/protocols/carambano-de-hielo.webp",
   "./assets/cards/drkonic/protocols/cicatrices-de-guerra.webp",
+  "./assets/cards/drkonic/protocols/congelacion-permanente.webp",
   "./assets/cards/drkonic/protocols/embate-igneo.webp",
   "./assets/cards/drkonic/protocols/herida-voluntaria.webp",
   "./assets/cards/drkonic/protocols/intercepcion-oportuna.webp",
@@ -38,6 +40,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/protocols/levantamiento-de-marea.webp",
   "./assets/cards/drkonic/protocols/respuesta-instintiva.webp",
   "./assets/cards/drkonic/protocols/suelo-de-escarcha.webp",
+  "./assets/cards/drkonic/protocols/tormenta-de-escarcha.webp",
   "./assets/cards/drkonic/resonants/ashira.webp",
   "./assets/cards/drkonic/resonants/nuren.webp",
   "./assets/cards/drkonic/resonants/nyrak.webp",

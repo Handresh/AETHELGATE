@@ -669,7 +669,7 @@
   const instance = id => ({uid:uid(),cardId:id});
   const byId = (player,id) => player.team.find(r=>r.template.id===id);
   const alive = p => p.team.filter(r=>!r.dead);
-  const hasChannel = p => alive(p).some(r=>!r.channel&&!r.silenced);
+  const hasChannel = p => alive(p).some(ethari.canChannel);
   const totalArtifacts = p => alive(p).reduce((n,r)=>n+r.artifacts.length,0);
   const availableEther = p => p.reserve.length;
   const playAudio = cue => globalThis.AethelgateAudio?.play(cue);
@@ -966,7 +966,7 @@
   function placeEther(p,card){if(p.placedEther||!card)return false;const i=p.hand.findIndex(c=>c.uid===card.uid);if(i<0)return false;p.reserve.push(p.hand.splice(i,1)[0]);p.placedEther=true;addLog(`${p.name} coloca una carta como Ether.`);render();return true;}
   async function endTurn(p,effectsDone=false){
     if(!effectsDone&&p===state.players[0]&&state.players[1]?.isAI){
-      const ai=state.players[1],repair=ai.hand.find(c=>c.cardId==='reparacion'),target=alive(ai).filter(r=>r.damageThisTurn>0&&r.int<r.template.maxInt).sort((a,b)=>(b.template.maxInt-b.int)-(a.template.maxInt-a.int))[0],channeler=alive(ai).find(r=>!r.channel);
+      const ai=state.players[1],repair=ai.hand.find(c=>c.cardId==='reparacion'),target=alive(ai).filter(r=>r.damageThisTurn>0&&r.int<r.template.maxInt).sort((a,b)=>(b.template.maxInt-b.int)-(a.template.maxInt-a.int))[0],channeler=alive(ai).find(ethari.canChannel);
       if(repair&&target&&channeler&&availableEther(ai)>=ethari.costAction(ai,channeler,2)){
         const match=state;
         await payThenPlay(ai,ethari.costAction(ai,channeler,2),()=>{
@@ -987,11 +987,12 @@
     if(!effectsDone){
       for(const player of state.players)for(const r of alive(player)){
         if(!r.artifacts.some(a=>a.cardId==='manto-de-proteccion'))continue;
-        if(r.bleedCounters||r.stunnedUntil||r.burnCounters||r.frostCounters||r.silenced||r.desfase||r.provocation){
+        if(r.bleedCounters||r.stunnedUntil||r.freezeLockedUntil||r.burnCounters||r.frostCounters||r.silenced||r.desfase||r.provocation){
           addLog(`Manto de Protección disipa los estados de ${r.template.name}.`,'good');
         }
         r.bleedCounters=0;
         r.stunnedUntil=0;
+        r.freezeLockedUntil=0;
         r.burnCounters=0;
         r.frostCounters=0;
         r.silenced=false;
@@ -1005,6 +1006,7 @@
       clearEndTurnFrost();
       for(const player of state.players)for(const r of alive(player)){
         if(r.stunnedUntil<=state.turnNumber)r.stunnedUntil=0;
+        if(r.freezeLockedUntil<=state.turnNumber)r.freezeLockedUntil=0;
       }
     }
     for(const r of p.team){r.atkTurn=0;r.defTurn=0;}
@@ -1212,10 +1214,10 @@
         }),complete,t.id);
       },true); return;
     }
-    const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(r=>!r.channel&&!r.silenced);
+    const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(ethari.canChannel);
     if(!channels.length){addLog('No hay un canalizador disponible para ese Protocolo.');render();return;}
     const resolve=channeler=>{
-      if(!channeler||channeler.dead||channeler.channel||channeler.silenced)return;
+      if(!channeler||!ethari.canChannel(channeler))return;
       if(t.faction==='Ethari')return ethari.play(p,card,channeler);
       return payThenPlay(p,options.free?0:effectiveCost(p,t,channeler),()=>{if(ethari.tax(channeler))channeler.desfasePaid=true;removeFromHand(p,card);channeler.channel={uid:card.uid,cardId:t.id};},()=>resolveProtocol(p,card),channeler);
     };
@@ -1316,6 +1318,35 @@
         return;
       }
       chooseResonant('Embate Ígneo: elige un Resonante oponente',targets,r=>{if(r)addBurnCounter(r);finishProtocol(p,card);});
+      return;
+    }
+    if(['carambano-de-hielo','tormenta-de-escarcha','congelacion-permanente'].includes(t.id)){
+      const opponent=state.players[1-state.players.indexOf(p)];
+      const targets=alive(opponent);
+      const permanent=t.id==='congelacion-permanente';
+      const apply=target=>{
+        addFrostCounter(target,permanent?3:1);
+        if(permanent){
+          target.freezeLockedUntil=state.turnNumber+1;
+          addLog(`${target.template.name} sufre Congelación Permanente hasta el final del próximo turno.`,'important');
+        }
+      };
+      if(t.id==='tormenta-de-escarcha'){
+        targets.forEach(apply);
+        finishProtocol(p,card);
+      }else if(!targets.length){
+        finishProtocol(p,card);
+      }else if(p.isAI){
+        targets.sort((a,b)=>(permanent?Number(ethari.isFreezeLocked(a))-Number(ethari.isFreezeLocked(b)):0)
+          ||atkNow(b)-atkNow(a)||frostCount(a)-frostCount(b));
+        apply(targets[0]);
+        finishProtocol(p,card);
+      }else{
+        chooseResonant(`${t.name}: elige un Resonante oponente`,targets,target=>{
+          if(target&&!target.dead)apply(target);
+          finishProtocol(p,card);
+        });
+      }
       return;
     }
     if(t.id==='suelo-de-escarcha'){
@@ -1436,7 +1467,7 @@
     return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-fx, .mat-frost-counter, .mat-stun-fx, .mat-stun-chip)`);
   }
   function showResonantAbility(p,r,{triggered=false}={}){
-    if((r.dead&&!triggered)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
+    if((r.dead&&!triggered)||ethari.isFreezeLocked(r)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
     if(!triggered)chain.recordResponse(r.template.id);
     const slot=resonantSlotSelector(state.players.indexOf(p),r.template.id);
     return showCardAbility(p,r.template,`${slot} > .mat-face:first-child`,slot);
@@ -1605,7 +1636,7 @@
   function canUseVekarAbility(p,r){
     const combat=state.response;
     return Boolean(
-      p&&r&&!r.dead&&!r.stunnedUntil&&state.screen==='game'&&!state.cardSequence&&!state.effectSequence&&!resonantSelection
+      p&&r&&!r.dead&&!r.stunnedUntil&&!ethari.isFreezeLocked(r)&&state.screen==='game'&&!state.cardSequence&&!state.effectSequence&&!resonantSelection
       &&state.phase==='batalla'&&state.players?.[state.activeIndex]===p
       &&combat?.type==='attack'&&!combat.cancelled
       &&combat.attacker?.owner===p&&combat.attacker?.resonant===r
@@ -1614,7 +1645,7 @@
     );
   }
   function canUseResonantAbility(p,r){
-    if(r.stunnedUntil)return false;
+    if(r.stunnedUntil||ethari.isFreezeLocked(r))return false;
     if(r.template.faction==='Ethari'){
       if(['thaelkora','vaelthara'].includes(r.template.id)&&state.response?.attacker?.resonant!==r)return false;
       return ethari.canAbility(p,r);
@@ -1934,7 +1965,7 @@
     if(!owner||!target||target.dead||damage<target.int)return null;
     const card=owner.hand.find(c=>c.cardId==='intercepcion-oportuna'),tpl=card&&cardTemplate(card.cardId);
     if(!card||!tpl)return null;
-    const channels=alive(owner).filter(r=>!r.channel&&!r.silenced&&availableEther(owner)>=effectiveCost(owner,tpl,r));
+    const channels=alive(owner).filter(r=>ethari.canChannel(r)&&availableEther(owner)>=effectiveCost(owner,tpl,r));
     if(!channels.length)return null;
     const liveAllies=alive(owner);
     const maxInt=Math.max(...liveAllies.map(r=>r.int));
@@ -1955,7 +1986,7 @@
       if(!activate||state!==match||match.screen!=='game'||target.dead||!owner.hand.includes(card))return null;
       if(channels.length===1)channeler=channels[0];
       else channeler=await new Promise(resolve=>ask('Elige un Resonante que canalice Intercepción Oportuna',channels.map(r=>({cardId:r.template.id,label:r.template.name,detail:`Coste ${effectiveCost(owner,tpl,r)} Ether`})),i=>resolve(channels[i]),'intercepcion-oportuna'));
-      if(!channeler||channeler.dead||channeler.channel||channeler.silenced||state!==match||match.screen!=='game'||!owner.hand.includes(card)||availableEther(owner)<effectiveCost(owner,tpl,channeler))return null;
+      if(!channeler||!ethari.canChannel(channeler)||state!==match||match.screen!=='game'||!owner.hand.includes(card)||availableEther(owner)<effectiveCost(owner,tpl,channeler))return null;
     }
     const paid=await payThenPlay(owner,effectiveCost(owner,tpl,channeler),()=>{
       if(ethari.tax(channeler))channeler.desfasePaid=true;
@@ -2007,7 +2038,7 @@
     }
   }
   function defeat(r,owner){
-    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;
+    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.freezeLockedUntil=0;
     addCombatFX('defeat',{target:combatRef(r)},1400);
     playAudio('defeat');
     for(const a of r.artifacts)owner.discard.push({uid:a.uid,cardId:a.cardId});r.artifacts=[];
@@ -3107,6 +3138,7 @@
           (burnCount(r))>0?`<span class="mat-status-chip is-burn">Quemadura ×${burnCount(r)}</span>`:'',
           (frostCount(r))>0?`<span class="mat-status-chip is-frost">Escarcha ×${frostCount(r)} · Congelado</span>`:'',
           r.silenced?'<span class="mat-status-chip is-silenced">Silenciado</span>':'',
+          ethari.isFreezeLocked(r)?'<span class="mat-status-chip is-frost">Congelación Permanente · Sin ataques, habilidades ni canalización</span>':'',
           r.stunnedUntil?'<span class="mat-status-chip is-silenced">Aturdido</span>':'',
           r.bleedCounters?`<span class="mat-status-chip is-burn">Sangrado ×${r.bleedCounters}</span>`:''
         ].filter(Boolean).join('');

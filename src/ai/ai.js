@@ -128,7 +128,7 @@
         }
       }
 
-      const protector = alive(ai).find(ally => ally.template.id === 'darek' && !ally.stunnedUntil && !ally.abilityUsed);
+      const protector = alive(ai).find(ally => ally.template.id === 'darek' && !ally.stunnedUntil && !ethari.isFreezeLocked(ally) && !ally.abilityUsed);
       if (stillActive() && protector && shouldDefend() && ethari.payAction(ai, protector, 1)) {
         if (!await showResonantAbility(ai, protector) || S() !== match || match.screen !== 'game') return false;
         protector.abilityUsed = true;
@@ -195,7 +195,7 @@
         const card = ai.hand.find(c => c.cardId === cardId);
         const info = card && cardTemplate(card.cardId);
         if (!card || !info) return false;
-        const ch = alive(ai).find(x => !x.channel && !x.silenced && effectiveCost(ai, info, x) <= availableEther(ai));
+        const ch = alive(ai).find(x => ethari.canChannel(x) && effectiveCost(ai, info, x) <= availableEther(ai));
         if (!ch) return false;
         await playCard(ai, card);
         if (S() !== match || match.screen !== 'game') return 'aborted';
@@ -339,7 +339,7 @@
         await aiPause();
         if (!isCurrentAITurn(p)) return;
         const budget = aiPreparationBudget(p);
-        const kaira = alive(p).find(r => r.template.id === 'kaira' && !r.stunnedUntil && r.artifacts.length && !r.abilityUsed);
+        const kaira = alive(p).find(r => r.template.id === 'kaira' && !r.stunnedUntil && !ethari.isFreezeLocked(r) && r.artifacts.length && !r.abilityUsed);
         if (kaira && p.deck.length && p.hand.length < 6 && budget >= ethari.costAction(p, kaira, 1)) {
           ethari.payAction(p, kaira, 1);
           if (!await showResonantAbility(p, kaira)) return;
@@ -376,7 +376,7 @@
         if (p.deckId === 'ethari' && await ethari.playAIPreparation(p, canEnterBattle(), budget)) continue;
         const fire = p.hand.find(c => c.cardId === 'fuego');
         const buffTarget = (p.difficulty === 'hard' ? alive(p) : ownArtifactResonants(p)).sort((a, b) => atkNow(b) + Number(b.artifacts.length > 0) - atkNow(a) - Number(a.artifacts.length > 0))[0];
-        const fireChannel = alive(p).filter(r => !r.channel).sort((a, b) => ethari.tax(a) - ethari.tax(b))[0];
+        const fireChannel = alive(p).filter(ethari.canChannel).sort((a, b) => ethari.tax(a) - ethari.tax(b))[0];
         if (canEnterBattle() && fire && buffTarget && fireChannel && budget >= ethari.costAction(p, fireChannel, 1)) {
           await payThenPlay(p, ethari.costAction(p, fireChannel, 1), () => {
             if (ethari.tax(fireChannel)) fireChannel.desfasePaid = true;
@@ -393,7 +393,7 @@
           const card = p.hand.find(c => c.cardId === cardId);
           if (!card || !canUse()) return false;
           const info = cardTemplate(card.cardId);
-          const channeler = alive(p).filter(r => !r.channel && !r.silenced)
+          const channeler = alive(p).filter(ethari.canChannel)
             .sort((a, b) => (preferChannel ? preferChannel(a, b) : 0) || (effectiveCost(p, info, a) - effectiveCost(p, info, b)))[0];
           if (!channeler || budget < effectiveCost(p, info, channeler)) return false;
           await playCard(p, card);
@@ -403,7 +403,12 @@
         if (await tryPlayNormalProtocol('juramento-a-veyrath', () => alive(p).some(r => r.template.faction === 'Drkónic'), preferResilient)) continue;
         if (await tryPlayNormalProtocol('cicatrices-de-guerra', () => alive(p).some(r => r.template.faction === 'Drkónic'), preferResilient)) continue;
         if (await tryPlayNormalProtocol('levantamiento-de-marea', () => alive(p).some(r => r.template.maxInt - r.int >= (p.difficulty === 'hard' ? 1 : 2)))) continue;
-        if (await tryPlayNormalProtocol('herida-voluntaria', () => canEnterBattle() && alive(p).some(r => !r.channel && !r.silenced && r.int >= 2), (a, b) => (Number(b.int > 1) - Number(a.int > 1)) || (b.int - a.int))) continue;
+        if (await tryPlayNormalProtocol('herida-voluntaria', () => canEnterBattle() && alive(p).some(r => ethari.canChannel(r) && r.int >= 2), (a, b) => (Number(b.int > 1) - Number(a.int > 1)) || (b.int - a.int))) continue;
+        const rivals = alive(opponentOf(p));
+        const canAddFrost = r => (r.frostCounters || 0) < 3;
+        if (await tryPlayNormalProtocol('congelacion-permanente', () => rivals.some(r => !ethari.isFreezeLocked(r)))) continue;
+        if (await tryPlayNormalProtocol('tormenta-de-escarcha', () => canEnterBattle() && rivals.filter(canAddFrost).length >= 2)) continue;
+        if (await tryPlayNormalProtocol('carambano-de-hielo', () => canEnterBattle() && rivals.some(canAddFrost))) continue;
         if (await tryPlayNormalProtocol('embate-igneo', () => alive(opponentOf(p)).some(r => (r.burnCounters || 0) < 3))) continue;
         const update = p.hand.find(c => c.cardId === 'actualizacion' && budget >= effectiveCost(p, cardTemplate(c.cardId)) && p.hand.length < 5 && p.deck.length >= 2);
         if (update) { await playCard(p, update); continue; }

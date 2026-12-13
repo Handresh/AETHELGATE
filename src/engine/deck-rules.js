@@ -145,6 +145,11 @@
         for (const id of deck.protocols) {
           if (saved.counts && cardTemplate(id).defaultCopies === 0 && !Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
         }
+        if (saved.counts && deck.id === 'drkonic') {
+          for (const id of ['congelacion-permanente', 'tormenta-de-escarcha', 'carambano-de-hielo']) {
+            if (!Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
+          }
+        }
         if (!('banners' in saved)) {
           saved.banners = deck.id === 'ethari' && !saved.temporalBannerAdded
             ? [ETHARI_BANNER.id]
