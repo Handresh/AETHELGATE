@@ -99,8 +99,8 @@
 
   const DRKONIC_PROTOCOLS = [
     {id:'congelacion-permanente',name:'Congelación Permanente',faction:'Drkónic',cost:3,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 3 contadores de Escarcha a un Resonante oponente. Ese Resonante no puede atacar, activar habilidades ni canalizar Protocolos hasta el final del próximo turno.'},
-    {id:'tormenta-de-escarcha',name:'Tormenta de Escarcha',faction:'Drkónic',cost:2,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 1 contador de Escarcha a todos los Resonantes oponentes.'},
-    {id:'carambano-de-hielo',name:'Carámbano de Hielo',faction:'Drkónic',cost:1,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 1 contador de Escarcha a un Resonante oponente.'},
+    {id:'tormenta-de-escarcha',name:'Tormenta de Escarcha',faction:'Drkónic',cost:2,copies:3,defaultCopies:1,speed:'Rápido',text:'Aplica 1 contador de Escarcha a todos los Resonantes oponentes.'},
+    {id:'carambano-de-hielo',name:'Carámbano de Hielo',faction:'Drkónic',cost:1,copies:3,defaultCopies:1,speed:'Rápido',text:'Aplica 1 contador de Escarcha a un Resonante oponente.'},
     {id:'barrera-de-escarcha',name:'Barrera de Escarcha',faction:'Drkónic',cost:3,copies:3,speed:'Rápido',text:'En respuesta a la declaración de un ataque enemigo, cancela la Fase de Batalla oponente y todos tus Resonantes aliados obtienen +1 INT.'},
     {id:'cicatrices-de-guerra',name:'Cicatrices de Guerra',faction:'Drkónic',cost:3,copies:1,unique:true,speed:'Permanente',text:'Única. Cada vez que un Resonante Drkónic en tu lado del campo reciba daño, ese Resonante obtiene +1 DEF permanente mientras "Cicatrices de Guerra" esté en juego.'},
     {id:'embate-igneo',name:'Embate Ígneo',faction:'Drkónic',cost:1,copies:3,defaultCopies:2,speed:'Normal',text:'Aplica Quemadura a un Resonante oponente.'},
