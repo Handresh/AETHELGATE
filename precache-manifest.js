@@ -1,9 +1,14 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "a770cf1fa2fab69b";
+self.AETHELGATE_VERSION = "b949f75fece245f2";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
   "./assets/astrolabe.svg",
+  "./assets/burn-2.webp",
+  "./assets/burn-3.webp",
+  "./assets/burn-still-1.webp",
+  "./assets/burn-still-2.webp",
+  "./assets/burn-still-3.webp",
   "./assets/burn.webp",
   "./assets/cards/artifacts/arnes.webp",
   "./assets/cards/artifacts/dron.webp",
