@@ -316,8 +316,13 @@ async function testUxInBrowser() {
     });
     const frostLayers = await evaluate(`(async () => {
       const layers = [...document.querySelectorAll('.mat-field-card > .mat-frost-fx')];
-      const resources = layers.map(layer => getComputedStyle(layer, '::before').backgroundImage);
-      resources.push(getComputedStyle(layers[0], '::after').backgroundImage);
+      const resources = layers.map(layer => getComputedStyle(layer).backgroundImage);
+      layers.forEach((layer,i) => {
+        if (!resources[i].endsWith('/frost-'+layer.dataset.frost+'.webp")')) throw Error('Nivel incorrecto de Escarcha');
+      });
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        resources.push(getComputedStyle(layers[0], '::after').backgroundImage);
+      }
       await Promise.all(resources.map(async cssUrl => {
         const image = new Image();
         image.src = cssUrl.slice(5, -2);

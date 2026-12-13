@@ -2111,45 +2111,33 @@ body.in-squad-setup main { padding: 8px; }
 .mat-opponent-field > .mat-burn-counter { left: auto; top: auto; right: 4%; bottom: 4%; }
 .mat-frost-fx {
   --frost-ice: url("assets/frost-1.webp");
-  --frost-vapor-opacity: .85;
-  position: absolute;
-  /* Place the WebP margins outside the card so the vapor can drift upward. */
-  inset: -27.2% -23.53%;
-  z-index: 3;
-  pointer-events: none;
-}
-.mat-frost-fx[data-frost="2"] {
-  --frost-ice: url("assets/frost-2.webp");
-  --frost-vapor-opacity: 1;
-}
-.mat-frost-fx[data-frost="3"] {
-  --frost-ice: url("assets/frost-3.webp");
-  --frost-vapor-opacity: 1;
-}
-.mat-frost-fx::before,
-.mat-frost-fx::after {
-  content: "";
   position: absolute;
   inset: 0;
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--frost-ice) center / 100% 100% no-repeat;
 }
-.mat-frost-fx::before {
-  background-image: var(--frost-ice);
-  animation: mat-frost-shimmer 3s ease-in-out infinite;
-}
-.mat-frost-fx::after {
-  background-image: url("assets/frost-vapor.webp");
-  opacity: var(--frost-vapor-opacity);
+.mat-frost-fx[data-frost="2"] { --frost-ice: url("assets/frost-2.webp"); }
+.mat-frost-fx[data-frost="3"] { --frost-ice: url("assets/frost-3.webp"); }
+@media (prefers-reduced-motion: no-preference) {
+  .mat-frost-fx::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 43%, #ceffff88 50%, transparent 57%) 100% 0 / 300% 100% no-repeat;
+    mask: var(--frost-ice) center / 100% 100% no-repeat;
+    animation: mat-frost-shimmer 3s linear infinite;
+  }
+  .mat-frost-fx::after {
+    content: "";
+    position: absolute;
+    /* Vapor canvas extends 60px horizontally and 40px vertically around 294×392. */
+    inset: -10.204% -20.408%;
+    background: url("assets/frost-vapor.webp") center / 100% 100% no-repeat;
+  }
 }
 @keyframes mat-frost-shimmer {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.2); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mat-frost-fx::before { animation: none; }
-  .mat-frost-fx::after { content: none; background-image: none; }
+  to { background-position: 0 0; }
 }
 .mat-frost-counter {
   position: absolute; left: calc(4% + clamp(13px, 2.2cqw, 25px) + 3px); top: 4%; z-index: 6;
