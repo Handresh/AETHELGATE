@@ -306,7 +306,10 @@ async function testUxInBrowser() {
     const defense = await setupArtifact('manto-de-proteccion','final',(p, opponent)=>{
       p.hand=[];
       Object.assign(p.team[0],{int:1,burnCounters:3,frostCounters:3,bleedCounters:1,stunnedUntil:5});
-      p.team[1].burnCounters=1;
+      Object.assign(p.team[0], { attackCount: 1, doubleAttack: true, attacked: true });
+      Object.assign(p.team[1], { attackCount: 1, burnCounters: 1 });
+      Object.assign(p.team[2], { attackCount: 1, extraAttack: 1 });
+      Object.assign(opponent.team[0], { attackCount: 2, doubleAttack: true });
       p.team[2].burnCounters=2;
       p.team[2].frostCounters=1;
       opponent.hand=[{uid:'test-repair',cardId:'reparacion'}];
@@ -314,6 +317,18 @@ async function testUxInBrowser() {
       opponent.team[0].bleedCounters=1;
       Object.assign(opponent.team[1],{int:4,damageThisTurn:1,frostCounters:2});
     });
+    const exhausted = await evaluate(`(async () => {
+      const icons = [...document.querySelectorAll('.mat-exhausted-icon')];
+      const image = new Image();
+      image.src = getComputedStyle(icons[0]).backgroundImage.slice(5, -2);
+      await image.decode();
+      return icons.map(icon => [
+        icon.parentElement.classList.contains('mat-opponent-field'),
+        getComputedStyle(icon).pointerEvents,
+        getComputedStyle(icon.parentElement.querySelector('.mat-face img')).filter.includes('grayscale')
+      ]).sort();
+    })()`);
+    assert.deepEqual(exhausted, [[false, 'none', true], [true, 'none', true]]);
     const frostLayers = await evaluate(`(async () => {
       const layers = [...document.querySelectorAll('.mat-field-card > .mat-frost-fx')];
       const resources = layers.map(layer => getComputedStyle(layer).backgroundImage);

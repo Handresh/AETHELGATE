@@ -2087,6 +2087,45 @@ body.in-squad-setup main { padding: 8px; }
 @keyframes desfase-echo-purple {0%,100%{transform:translate(-3%,0);}12%{transform:translate(7%,-1%);}25%{transform:translate(15%,1%);}37%{transform:translate(8%,2%);}50%{transform:translate(1%,0);}62%{transform:translate(-9%,-2%);}75%{transform:translate(-15%,-1%);}87%{transform:translate(-7%,1%);}}
 @keyframes desfase-echo-blue {0%,100%{transform:translate(4%,1%);}12%{transform:translate(-8%,2%);}25%{transform:translate(-16%,0);}37%{transform:translate(-6%,-2%);}50%{transform:translate(2%,-1%);}62%{transform:translate(10%,1%);}75%{transform:translate(16%,0);}87%{transform:translate(7%,-1%);}}
 .mat-desfase-dot {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;width:clamp(8px,1vw,14px);aspect-ratio:1;border:1px solid #efccff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f1c5ff,#b344ed 45%,#6c19a5 85%);box-shadow:0 0 4px #3c075d,0 0 10px #bc43ff;pointer-events:none;}
+.mat-exhausted > .mat-face[data-type="resonant"] > img {
+  filter: grayscale(.83) brightness(.72) sepia(.16) hue-rotate(173deg) drop-shadow(0 2px 3px #000c);
+}
+.mat-exhausted-icon, .mat-attack-pulse {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 5px;
+}
+.mat-exhausted-icon {
+  background: url("assets/exhausted.webp") center / 69% auto no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mat-attack-pulse + .mat-exhausted-icon {
+    animation: mat-sword-enter 850ms ease-out both;
+  }
+  .mat-attack-pulse {
+    color: #8cecff;
+    animation: mat-attack-refresh 850ms ease-out both;
+  }
+  .mat-exhausted > .mat-attack-pulse {
+    color: #aab6d2;
+    animation-name: mat-attack-drain;
+    background: linear-gradient(170deg, transparent 41%, #c2e5ff70 50%, transparent 59%) 0 0 / 100% 300% no-repeat;
+  }
+}
+@keyframes mat-sword-enter {
+  0%, 35% { opacity: 0; transform: translateY(-4%); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mat-attack-drain {
+  from { background-position: 0 100%; box-shadow: 0 0 9px currentColor; }
+  to { background-position: 0 0; box-shadow: 0 0 0 transparent; }
+}
+@keyframes mat-attack-refresh {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; box-shadow: 0 0 12px currentColor, inset 0 0 9px currentColor; }
+}
 .mat-burn-fx {
   position: absolute;
   inset: -11.22% -11.22% -6.12%;
