@@ -6,6 +6,7 @@ const DeckRules = require('./src/engine/deck-rules.js');
 const Series = require('./src/engine/series.js');
 const NetProtocol = require('./src/engine/net-protocol.js');
 const createChain = require('./src/engine/chain.js');
+const createCombat = require('./src/engine/combat.js');
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TURN_TIMEOUT_MS = 90000;
@@ -490,6 +491,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
       target.dead = true;
       target.burnCounters = 0;
       target.frostCounters = 0;
+      target.frostExpiresOn = [];
       for (const a of target.artifacts) owner.discard.push({ uid: a.uid, cardId: a.cardId });
       target.artifacts = [];
       if (target.channel) {
@@ -578,9 +580,9 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
           applyDamage(room, r, dmg, pl);
           if (room.state.screen !== 'game') return;
         }
-        if ((r.frostCounters || 0) > 0) r.frostCounters = 0;
       }
     }
+    createCombat({ state: room.state, addLog: (message, tone) => addLog(room, message, tone) }).clearEndTurnFrost();
     for (const r of p.team) { r.atkTurn = 0; r.defTurn = 0; }
     while (p.hand.length > 7) {
       const c = p.hand.pop();

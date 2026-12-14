@@ -57,29 +57,48 @@
       addLog(`${r.template.name} recibe un contador de Quemadura (${r.burnCounters}/${MAX_BURN_COUNTERS}).`, 'important');
     }
 
+    function frostExpiryTurns(r, currentTurn) {
+      // Old saves preserve their original expiry when they lack per-counter data.
+      return Array.from({ length: frostCount(r) }, (_, index) => {
+        const expiry = r.frostExpiresOn?.[index];
+        return Number.isInteger(expiry) ? expiry : currentTurn;
+      });
+    }
+
     function addFrostCounter(r, amount = 1) {
       const before = frostCount(r);
       const after = Math.min(MAX_FROST_COUNTERS, before + amount);
       if (r.dead || before >= after) return;
       const added = after - before;
+      const turn = S().turnNumber;
+      r.frostExpiresOn = frostExpiryTurns(r, turn).concat(Array(added).fill(turn + 1));
       r.frostCounters = after;
       playAudio('frost');
-      addLog(`${r.template.name} recibe ${added} ${added === 1 ? "contador" : "contadores"} de Escarcha (${r.frostCounters}/${MAX_FROST_COUNTERS}) y pierde ${r.frostCounters} ATK hasta el final del turno.`, 'important');
+      addLog(`${r.template.name} recibe ${added} ${added === 1 ? "contador" : "contadores"} de Escarcha (${r.frostCounters}/${MAX_FROST_COUNTERS}) con vigencia hasta el final del turno ${turn + 1}.`, 'important');
     }
 
-    function clearEndTurnFrost() {
+    function dispelFrost(removeExpiredOnly = false) {
+      const { players, turnNumber } = S();
       let cleared = 0;
-      for (const owner of S().players) {
+      for (const owner of players) {
         for (const r of owner.team) {
           const count = frostCount(r);
           if (!count) continue;
-          r.frostCounters = 0;
-          cleared += count;
-          addLog(`Se disipa la Escarcha de ${r.template.name}; recupera ${count} ATK.`, 'good');
+          const remaining = removeExpiredOnly
+            ? frostExpiryTurns(r, turnNumber).filter(expiry => expiry > turnNumber)
+            : [];
+          const removed = count - remaining.length;
+          r.frostExpiresOn = remaining;
+          r.frostCounters = remaining.length;
+          if (!removed) continue;
+          cleared += removed;
+          addLog(`Se disipan ${removed} de Escarcha de ${r.template.name}.`, 'good');
         }
       }
       return cleared;
     }
+
+    const clearEndTurnFrost = () => dispelFrost(true);
 
     function resolveEndTurnBurns(active) {
       const match = S();
@@ -208,7 +227,7 @@
           if (availableEther(defenderOwner) < cost) continue;
           const activate = defenderOwner.isAI || await new Promise(resolve => ask('Nuren: ¿aplicar Escarcha al atacante?', [
             { label: 'No activar', detail: 'Conserva tu Ether.' },
-            { label: `Pagar ${cost} Ether`, detail: `El atacante recibe Escarcha y pierde 1 ATK hasta el final del turno (máximo ${MAX_FROST_COUNTERS}).` }
+            { label: `Pagar ${cost} Ether`, detail: `El atacante recibe Escarcha y pierde 1 ATK hasta el final del turno siguiente (máximo ${MAX_FROST_COUNTERS}).` }
           ], choice => resolve(choice === 1), nuren.template.id));
           if (S() !== match || (match.screen && match.screen !== 'game') || attacker.dead) return;
           if (!activate || !ethari.payAction(defenderOwner, nuren, 1)) continue;
@@ -586,7 +605,7 @@
 
     return {
       MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
-      addBurnCounter, addFrostCounter, clearEndTurnFrost, resolveEndTurnBurns,
+      addBurnCounter, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
       declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack,
       applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat, drkoniaSwordBonus
     };

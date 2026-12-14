@@ -45,7 +45,7 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 
 ## Escarcha y estado Congelado
 - Un Resonante se considera **Congelado** mientras tenga 1 o más contadores de Escarcha.
-- Al disiparse los contadores de Escarcha al final del turno (o al ser derrotado el Resonante), deja de estar Congelado.
+- Cada contador se disipa al final del turno siguiente a su aplicación. El Resonante deja de estar Congelado cuando pierde el último contador o es derrotado.
 
 ## Manto de Protección
 

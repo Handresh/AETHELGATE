@@ -305,7 +305,7 @@ async function testUxInBrowser() {
 
     const defense = await setupArtifact('manto-de-proteccion','final',(p, opponent)=>{
       p.hand=[];
-      Object.assign(p.team[0],{int:1,burnCounters:3,frostCounters:3,bleedCounters:1,stunnedUntil:5});
+      Object.assign(p.team[0],{int:1,burnCounters:3,frostCounters:3,frostExpiresOn:[5,5,5],bleedCounters:1,stunnedUntil:5});
       Object.assign(p.team[0], { attackCount: 1, doubleAttack: true, attacked: true });
       Object.assign(p.team[1], { attackCount: 1, burnCounters: 1 });
       Object.assign(p.team[2], { attackCount: 0, archivoLegacyAttackLockTurn: 4 });
@@ -315,7 +315,7 @@ async function testUxInBrowser() {
       opponent.hand=[{uid:'test-repair',cardId:'reparacion'}];
       opponent.reserve=[{uid:'test-ether1',cardId:'dron'},{uid:'test-ether2',cardId:'dron'}];
       opponent.team[0].bleedCounters=1;
-      Object.assign(opponent.team[1],{int:4,damageThisTurn:1,frostCounters:2});
+      Object.assign(opponent.team[1],{int:4,damageThisTurn:1,frostCounters:2,frostExpiresOn:[4,5]});
     });
     const exhausted = await evaluate(`(async () => {
       const icons = [...document.querySelectorAll('.mat-exhausted-icon')];
@@ -371,7 +371,10 @@ async function testUxInBrowser() {
     assert.equal(await evaluate('document.querySelectorAll(".mat-exhausted-icon").length'), 0, 'Agotado caduca al cambiar de turno');
     const [protectedResonant,unprotected] = after.players[0].team;
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),0, 'Las llamas desaparecen al disiparse la Quemadura con y sin Manto');
-    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-frost-fx").length'),0, 'El hielo desaparece al disiparse la Escarcha');
+    assert.deepEqual(after.players[0].team.map(r => r.frostCounters), [0, 0, 0]);
+    assert.equal(after.players[1].team[1].frostCounters, 1, 'El contador más nuevo sobrevive al cambio de turno');
+    assert.deepEqual(after.players[1].team[1].frostExpiresOn, [5]);
+    assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-frost-fx").length'), 1);
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-stun-fx").length'),0, 'El Manto disipa Aturdimiento y retira la animación');
     assert.deepEqual([protectedResonant.int,protectedResonant.burnCounters,protectedResonant.bleedCounters,protectedResonant.stunnedUntil],[1,0,0,0]);
     assert.equal(unprotected.int, defense.players[0].team[1].int-1, 'Quemadura daña a los Resonantes sin Manto');

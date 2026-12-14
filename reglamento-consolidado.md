@@ -180,7 +180,7 @@ La filosofía de diseño adoptada es que Desactivar opera normalmente a velocida
 - Cada contador de Escarcha reduce en 1 el ATK del Resonante, sin reducirlo por debajo de cero.
 - Máximo 3 contadores; no se aplican contadores adicionales.
 - Un Resonante se considera **Congelado** mientras tenga 1 o más contadores de Escarcha.
-- Los contadores aplicados se disipan al final del turno en que fueron aplicados.
+- Cada contador se disipa al final del turno siguiente a aquel en que se aplicó. Añadir contadores no prolonga la duración de los anteriores.
 13.3. Silenciado
 - El Resonante no puede canalizar Protocolos.
 - Dura hasta el final del turno en que se aplicó.

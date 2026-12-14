@@ -55,6 +55,7 @@ function makeSampleState() {
         silenced: false,
         burnCounters: 2,
         frostCounters: 1,
+        frostExpiresOn: [9],
         vaelUsed: false,
         thaelkoraUsed: false,
         convergenceUsed: false,
@@ -183,6 +184,7 @@ function testSaveAndRestore() {
   assert.equal(aethyr.desfaseExpires, 4);
   assert.equal(aethyr.burnCounters, 2);
   assert.equal(aethyr.frostCounters, 1);
+  assert.deepEqual(aethyr.frostExpiresOn, [9]);
   assert.equal(aethyr.channel.cardId, 'barrera-convergencia');
   assert.equal(s.players[0].team[2].dead, true);
 

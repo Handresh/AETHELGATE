@@ -140,7 +140,31 @@ async function checkHeavySwordAwaitsCombat() {
   assert.equal(attackComplete, true);
 }
 
+function checkFrostExpiry(){
+  const target = makeResonant('target');
+  const state = { turnNumber: 4, players: [{ team: [target] }] };
+  const combat = createCombat({ state });
+  combat.addFrostCounter(target, 2);
+  assert.deepEqual(target.frostExpiresOn, [5, 5]);
+  assert.equal(combat.clearEndTurnFrost(), 0);
+  state.turnNumber = 5;
+  combat.addFrostCounter(target, 3);
+  assert.deepEqual(target.frostExpiresOn, [5, 5, 6], 'El tope de 3 no renueva los contadores anteriores');
+  assert.equal(combat.clearEndTurnFrost(), 2);
+  assert.equal(combat.frostCount(target), 1);
+  assert.equal(combat.isFrozen(target), true);
+  state.turnNumber = 6;
+  assert.equal(combat.clearEndTurnFrost(), 1);
+  assert.equal(combat.isFrozen(target), false);
+  combat.addFrostCounter(target, 3);
+  assert.equal(combat.dispelFrost(), 3, 'Una habilidad puede disiparlos antes del vencimiento');
+  assert.deepEqual(target.frostExpiresOn, []);
+  target.frostCounters = 1;
+  assert.equal(combat.clearEndTurnFrost(), 1, 'Un guardado anterior conserva la caducidad anterior');
+}
+
 (async () => {
+  checkFrostExpiry();
   await checkVisorGuanteletesOrder();
   await checkRedirectClearsFormerDefender();
   await checkDrkonicBattleArtifacts();
