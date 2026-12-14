@@ -11,7 +11,7 @@ La edición web abre directamente el modo invitado contra la IA y guarda el duel
 * **Humanos** *(jugable)*: 5 Resonantes (Astra, Darek, Kaeila, Kaira y Nyra), 8 Artefactos, 11 Protocolos y el Estandarte **Doctrina de Asalto**. Estilo *midrange* centrado en Artefactos vinculados y sinergias tácticas.
 * **Ethari** *(jugable)*: 6 Resonantes (Thaelkora, Aethyr, Aethlysiel, Ilyrion, Saevelyn y Vaelthara), 10 Artefactos, 16 Protocolos y el **Estandarte de Desfase Temporal**. Estilo de control basado en **Desfase**, **Legado** y **Convergencia**.
   * Reglas de prueba vigentes: **Desfase** dura hasta el final del turno siguiente al de su aplicación (`N + 1`) e impone un peaje adicional de 1 Ether en la primera acción relevante de cada turno (reaplicarlo renueva duración y peaje pendiente). Controlar Ether cuenta reserva y agotado; Legado cuenta Resonantes Ethari convertidos en Ether.
-* **Drkónics** *(colección en vista previa)*: catálogo de cartas y estadísticas. Su mazo todavía está en desarrollo.
+* **Drkónics** *(jugable en pruebas locales contra la IA)*: facción centrada en Furia, Quemadura y Escarcha. El prototipo local no requiere Estandarte.
 
 ## Mecánicas implementadas
 
@@ -27,7 +27,7 @@ La edición web abre directamente el modo invitado contra la IA y guarda el duel
 ## Límites actuales del prototipo
 
 * IA heurística con tres niveles de dificultad (`Fácil`, `Normal`, `Difícil`), orientada a probar mecánicas y no como rival competitivo cerrado.
-* El mazo Drkónic todavía no es jugable como deck completo.
+* El mazo Drkónico está habilitado solo para juego local. No tiene Estandartes y no está disponible en salas PvP.
 
 El reglamento y las aclaraciones de diseño se mantienen junto a los catálogos en [reglamento-consolidado.md](reglamento-consolidado.md) y [reglas-confirmadas.md](reglas-confirmadas.md).
 
