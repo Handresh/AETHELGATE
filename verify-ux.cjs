@@ -445,11 +445,13 @@ async function testUxInBrowser() {
     })()`), 'El objetivo del Martillo muestra el efecto y conserva acceso a sus controles');
 
     const frostProtocols = [
+      ['carambano-de-hielo', [1, 2, 0], false, 'preparacion'],
+      ['carambano-de-hielo', [1, 2, 0], false, 'batalla'],
       ['carambano-de-hielo', [1, 2, 0], false],
       ['tormenta-de-escarcha', [1, 3, 1], false],
       ['congelacion-permanente', [3, 2, 0], true]
     ];
-    for (const [cardId, counters, locked] of frostProtocols) {
+    for (const [cardId, counters, locked, ownPhase] of frostProtocols) {
       const configure = (p, opponent) => {
         p.hand = [{ uid: 'test-frost-protocol', cardId }];
         p.reserve = Array.from({ length: 4 }, (_, i) => ({ uid: 'frost-ether-' + i, cardId: 'dron' }));
@@ -457,12 +459,12 @@ async function testUxInBrowser() {
         p.team[0].freezeLockedUntil = 5;
         opponent.team[1].frostCounters = 2;
       };
-      await setupArtifact('manto-de-proteccion', 'preparacion', configure);
+      await setupArtifact('manto-de-proteccion', ownPhase || 'preparacion', configure);
       await evaluate('document.querySelector("[data-type=hand][data-id=test-frost-protocol]").click(); true');
-      if (locked) {
+      if (locked || ownPhase) {
         await evaluate('document.querySelector("[data-action=play][data-id=test-frost-protocol]").click(); true');
       } else {
-        assert.equal(await evaluate('Boolean(document.querySelector("[data-action=play][data-id=test-frost-protocol]"))'), false);
+        if(cardId==='tormenta-de-escarcha')assert.equal(await evaluate('Boolean(document.querySelector("[data-action=play][data-id=test-frost-protocol]"))'), false);
         const quickBattle = structuredClone(battle);
         configure(...quickBattle.players);
         await loadSavedMatch(quickBattle);
@@ -482,7 +484,8 @@ async function testUxInBrowser() {
       const result = await evaluate(saved);
       assert.deepEqual(result.players[1].team.map(r => r.frostCounters), counters);
       assert.equal(result.players[1].team[0].freezeLockedUntil, locked ? 5 : 0);
-      if (!locked) assert(result.response.links.some(link => link.cardId === cardId));
+      if (!locked && !ownPhase) assert(result.response.links.some(link => link.cardId === cardId));
+      else assert.equal(result.response, null);
       assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
     }
 

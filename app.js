@@ -1056,6 +1056,9 @@
     else endTurn(state.players[state.activeIndex]);
   }
 
+  function canChannelIceIcicle(p,r,t) {
+    return ethari.canChannel(r)&&availableEther(p)>=effectiveCost(p,t,r);
+  }
   function legalCard(p,card){
     const t=cardTemplate(card.cardId);
     if(state.cardSequence||state.effectSequence||!t)return false;
@@ -1070,7 +1073,14 @@
     if(t.id==='reparacion') return hasChannel(p)&&state.phase==='final'&&state.activeIndex!==state.players.indexOf(p)&&alive(p).some(r=>r.damageThisTurn>0&&r.int<r.template.maxInt);
     if(t.id==='cobertura'||t.id==='escudo-ultima')return hasChannel(p)&&Boolean(state.response&&state.response.type==='attack'&&state.response.defender.owner===p);
     if(t.id==='respuesta-instintiva')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!state.response.defender.resonant.dead&&state.response.defender.resonant.template.faction==='Drkónic');
-    if(['suelo-de-escarcha','tormenta-de-escarcha','carambano-de-hielo'].includes(t.id))return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&alive(state.players[1-state.players.indexOf(p)]).length);
+    if(t.id==='carambano-de-hielo'){
+      const canPlayNow=state.response
+        ?state.response.type==='attack'&&!state.response.cancelled
+        :p===localPlayer()&&humanTurnNow();
+      const opponent=state.players[1-state.players.indexOf(p)];
+      return canPlayNow&&alive(p).some(r=>canChannelIceIcicle(p,r,t))&&alive(opponent).length>0;
+    }
+    if(['suelo-de-escarcha','tormenta-de-escarcha'].includes(t.id))return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&alive(state.players[1-state.players.indexOf(p)]).length);
     if(t.id==='barrera-de-escarcha')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.attacker?.owner!==p);
     return false;
   }
@@ -1223,7 +1233,8 @@
         }),complete,t.id);
       },true); return;
     }
-    const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(ethari.canChannel);
+    const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(r=>
+      t.id==='carambano-de-hielo'?canChannelIceIcicle(p,r,t):ethari.canChannel(r));
     if(!channels.length){addLog('No hay un canalizador disponible para ese Protocolo.');render();return;}
     const resolve=channeler=>{
       if(!channeler||!ethari.canChannel(channeler))return;
