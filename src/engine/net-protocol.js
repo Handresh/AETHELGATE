@@ -84,6 +84,7 @@
     return {
       ...r,
       template: r.template ? { ...r.template } : null,
+      frostExpiresOn: Array.isArray(r.frostExpiresOn) ? r.frostExpiresOn.slice() : [],
       channel: r.channel ? clonePublicCard(r.channel) : null,
       artifacts: Array.isArray(r.artifacts) ? r.artifacts.map(a => ({ ...a })) : []
     };

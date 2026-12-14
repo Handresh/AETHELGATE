@@ -691,7 +691,7 @@
   const ai = globalThis.Aethelgate.createAI({state:()=>state,BANNER,cardTemplate,artifactInfo,equipChoices,canEquip,alive,ownArtifactResonants,availableEther,atkNow,defNow,effectiveCost,canEnterBattle,ethari,placeEther,equip,playCard,activatePaidArtifact,payThenPlay,removeFromHand,moveToDiscard,finishProtocol,showResonantAbility,showArtifactAbility,restoreIntegrity,declareAttacker:(...args)=>combat.declareAttacker(...args),endTurn,addLog,render,setResponseResolver:fn=>{responseResolver=fn;}});
   const {
     MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
-    addBurnCounter, addFrostCounter, clearEndTurnFrost, resolveEndTurnBurns,
+    addBurnCounter, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
     declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack, drkoniaSwordBonus,
     applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat
   } = combat;
@@ -1002,6 +1002,7 @@
         r.freezeLockedUntil=0;
         r.burnCounters=0;
         r.frostCounters=0;
+        r.frostExpiresOn=[];
         r.silenced=false;
         r.desfase=false;
         r.desfasePaid=false;
@@ -1583,7 +1584,7 @@
     const cancelled=await chain.waitForResponse({type:'ability',owner:p,origin:r,cardId:r.template.id});
     if(state!==match||match.screen!=='game')return;
     if(!cancelled&&!r.dead){
-      const cleared=clearEndTurnFrost();
+      const cleared=dispelFrost();
       r.kryssaraAtk=(r.kryssaraAtk||0)+cleared;
       addLog(`Kryssara disipa ${cleared} de Escarcha y obtiene +${cleared} ATK hasta el final de su siguiente combate.`,'good');
     }
@@ -1994,7 +1995,7 @@
   function renderFrostCounter(r){
     const count=frostCount(r);
     if(!count||r.dead)return '';
-    const label=`Escarcha: ${count} de ${MAX_FROST_COUNTERS} contadores (Congelado; −${count} ATK hasta el final del turno)`;
+    const label=`Escarcha: ${count} de ${MAX_FROST_COUNTERS} contadores (Congelado; −${count} ATK; cada contador dura hasta el final del turno siguiente a su aplicación)`;
     return `<span class="mat-frost-fx" data-frost="${count}" aria-hidden="true"></span><span class="mat-frost-counter" role="img" aria-label="${label}" title="${label}"><span aria-hidden="true">${count}</span></span>`;
   }
   async function offerLethalInterception(target,damage,owner,match){
@@ -2074,7 +2075,7 @@
     }
   }
   function defeat(r,owner){
-    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.freezeLockedUntil=0;r.kryssaraAtk=0;
+    if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.frostExpiresOn=[];r.freezeLockedUntil=0;r.kryssaraAtk=0;
     addCombatFX('defeat',{target:combatRef(r)},1400);
     playAudio('defeat');
     for(const a of r.artifacts)owner.discard.push({uid:a.uid,cardId:a.cardId});r.artifacts=[];
