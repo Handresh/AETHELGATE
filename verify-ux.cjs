@@ -308,8 +308,8 @@ async function testUxInBrowser() {
       Object.assign(p.team[0],{int:1,burnCounters:3,frostCounters:3,bleedCounters:1,stunnedUntil:5});
       Object.assign(p.team[0], { attackCount: 1, doubleAttack: true, attacked: true });
       Object.assign(p.team[1], { attackCount: 1, burnCounters: 1 });
-      Object.assign(p.team[2], { attackCount: 1, extraAttack: 1 });
-      Object.assign(opponent.team[0], { attackCount: 2, doubleAttack: true });
+      Object.assign(p.team[2], { attackCount: 0, archivoLegacyAttackLockTurn: 4 });
+      Object.assign(opponent.team[0], { attackCount: 2, doubleAttack: true, archivoLegacyAttackLockTurn: 3 });
       p.team[2].burnCounters=2;
       p.team[2].frostCounters=1;
       opponent.hand=[{uid:'test-repair',cardId:'reparacion'}];
@@ -328,7 +328,9 @@ async function testUxInBrowser() {
         getComputedStyle(icon.parentElement.querySelector('.mat-face img')).filter.includes('grayscale')
       ]).sort();
     })()`);
-    assert.deepEqual(exhausted, [[false, 'none', true], [true, 'none', true]]);
+    assert.deepEqual(exhausted, [[false, 'none', true]], 'Solo Archivo del Legado vigente muestra Agotado');
+    const exhaustedId = await evaluate('document.querySelector(".mat-exhausted-icon").parentElement.firstElementChild.dataset.id');
+    assert.equal(exhaustedId, defense.players[0].team[2].id);
     const frostLayers = await evaluate(`(async () => {
       const layers = [...document.querySelectorAll('.mat-field-card > .mat-frost-fx')];
       const resources = layers.map(layer => getComputedStyle(layer).backgroundImage);
@@ -366,6 +368,7 @@ async function testUxInBrowser() {
     await evaluate('document.querySelector("[data-action=next-phase]").click(); true');
     await waitFor(`${saved}.turnNumber===5`, 'Reparación y efectos de fin de turno resueltos');
     const after = await evaluate(saved);
+    assert.equal(await evaluate('document.querySelectorAll(".mat-exhausted-icon").length'), 0, 'Agotado caduca al cambiar de turno');
     const [protectedResonant,unprotected] = after.players[0].team;
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-burn-fx").length'),0, 'Las llamas desaparecen al disiparse la Quemadura con y sin Manto');
     assert.equal(await evaluate('document.querySelectorAll(".mat-field-card > .mat-frost-fx").length'),0, 'El hielo desaparece al disiparse la Escarcha');

@@ -61,3 +61,8 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 
 - Puede activar su habilidad una vez por turno propio en Preparación o Batalla, fuera de una ventana de respuesta.
 - Autoinflige 1 punto de daño como coste. Disipa todos los contadores de Escarcha de ambos lados del campo y gana +1 ATK por cada contador disipado hasta el final de su siguiente combate.
+
+## Agotado
+
+- El indicador Agotado corresponde al bloqueo causado por un efecto. Consumir los ataques disponibles no aplica el estado.
+- Archivo del Legado muestra Agotado mientras su efecto impida al Resonante declarar ataques durante ese turno.
