@@ -389,6 +389,9 @@
       const limit = (r.doubleAttack ? 2 : 1) + (r.extraAttack || 0);
       return (r.attackCount || 0) >= limit;
     }
+    function isExhausted(r) {
+      return !r.dead && r.archivoLegacyAttackLockTurn != null && r.archivoLegacyAttackLockTurn === S().turnNumber;
+    }
     function isFreezeLocked(r) {
       return (r.freezeLockedUntil || 0) >= S().turnNumber && Boolean(r.freezeLockedUntil);
     }
@@ -398,7 +401,7 @@
     function canAttack(p,r,defender){
       const n=r.attackCount||0;
       const valid=x=>!x.dead&&x.defendedCount<2&&(n===0||x.desfase);
-      return !r.dead&&!isFreezeLocked(r)&&r.archivoLegacyAttackLockTurn!==S().turnNumber&&!attacksSpent(r)&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
+      return !r.dead&&!isFreezeLocked(r)&&!isExhausted(r)&&!attacksSpent(r)&&p.reserve.length>=tax(r)&&(defender?valid(defender):alive(enemy(p)).some(valid));
     }
     async function targeted(attacker,defender){
       const match=S(),response=match.response;
@@ -496,7 +499,7 @@
       }finally{if(S()===match){match.effectSequence=0;ctx.render();ctx.scheduleResponsePass();}}
 
     }
-    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,attacksSpent,isFreezeLocked,canChannel,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
+    return {battleDamage,syncBanners,channels,cost,legal,play,playAIPreparation,tax,costAction,payAction,phase,resetTurn,atk,def,attacksSpent,isExhausted,isFreezeLocked,canChannel,canAttack,targeted,damage,endCombat,canAbility,ability,afterResonantAbility,canArtifact,artifact,completeProtocolResponse,legacy,ether};
   }
 
   globalThis.Aethelgate = globalThis.Aethelgate || {};
