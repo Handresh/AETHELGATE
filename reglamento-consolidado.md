@@ -65,7 +65,7 @@ La identidad de los recursos boca abajo es privada; sus cantidades, las cartas e
 5. Preparación de una partida
 1. Cada jugador dispone de su Memoria de Datos de 50 cartas, sus cinco Resonantes, sus tres Estandartes y su Side Deck de diez.
 2. Selecciona tres de sus cinco Resonantes y un Estandarte. Los coloca boca abajo.
-3. En la primera partida del enfrentamiento, los jugadores juegan piedra, papel y tijeras y repiten en caso de empate. El ganador decide si empieza o cede el primer turno. En las siguientes partidas decide el perdedor de la partida anterior.
+3. En la primera partida del enfrentamiento, los jugadores juegan piedra, papel y tijeras y repiten en caso de empate. El ganador decide si empieza o cede el primer turno. Si la partida anterior tuvo un ganador, el perdedor decide quién empieza la siguiente. Si terminó en empate, se vuelve a decidir por piedra, papel o tijeras.
 4. Cada jugador roba una mano inicial de cinco cartas.
 5. Puede realizar un mulligan, antes de revelar las identidades de los Resonantes: devuelve al mazo cualquier cantidad de cartas de su mano, baraja y roba la misma cantidad. No hay reducción de mano por hacerlo.
 6. Los jugadores revelan los tres Resonantes elegidos y su Estandarte.
@@ -205,7 +205,7 @@ Un Artefacto mantiene sus bonificaciones persistentes mientras siga vinculado y 
 - Victoria por agotamiento de mazo (deck-out): el rival debe robar y no puede hacerlo.
 - Empate por derrota simultánea: el mismo momento de resolución derrota a los terceros Resonantes de ambos jugadores.
 - Empate por tiempo: se agota el tiempo reglamentario sin que haya ganador.
-La meta de duración es de aproximadamente 15 minutos por partida y 45 minutos por enfrentamiento, aunque el tratamiento completo de empates en un Bo3 todavía necesita precisión competitiva.
+En un Bo3, una partida empatada no otorga una victoria ni habilita ajustes de Banca o Side Deck. La meta de duración es de aproximadamente 15 minutos por partida y 45 minutos por enfrentamiento; el tratamiento del vencimiento del tiempo total con victorias igualadas sigue pendiente.
 16. Enfrentamiento al mejor de tres y Side Deck
 El ganador de piedra, papel y tijeras decide quién juega primero en la primera partida. Después de una partida con ganador, solo quien perdió puede realizar los siguientes ajustes antes de la siguiente:
 1. Sustituir hasta un Resonante entre los tres utilizados por uno de sus dos de Banca.
@@ -245,7 +245,7 @@ Entre los Estandartes Humanos aprobados provisionalmente se encuentran:
 - Tercer Estandarte táctico: se manejaron variantes con nombres y efectos diferentes (Coordinación Táctica / Disciplina Operativa); su versión definitiva no se da por cerrada en este reglamento.
 19. Puntos pendientes y decisiones no extrapolables
 Los siguientes asuntos no deben presentarse como reglas definitivas sin una decisión adicional:
-1. Empates en Bo3: quién elige al jugador inicial tras un empate; cuándo se repite una partida y cómo se resuelve un enfrentamiento si el tiempo total expira con victorias igualadas.
+1. Empates en Bo3: confirmar cuándo corresponde repetir una partida y cómo se resuelve el enfrentamiento si expira el tiempo total con victorias igualadas.
 2. Tiempo oficial: confirmar si 15 minutos es un límite reglamentario fijo o un objetivo de diseño que puede variar por evento.
 3. Estado Desfase: definir exactamente qué cuenta como «primera acción relevante» y cómo se aplica el peaje si no hay Ether suficiente.
 4. Estandartes: cerrar su tratamiento completo en mesa, sus límites de interacción y el texto definitivo del tercer Estandarte Humano.
@@ -265,7 +265,7 @@ Estandartes disponibles / activo	3 / 1
 Mazo principal	50 cartas
 Side Deck	10 cartas
 Copias por nombre	Máximo 3
-Mano inicial / límite al final del turno	6 / 7
+Mano inicial / límite al final del turno	5 / 7
 Mulligan	Una vez por partida; cambiar cualquier cantidad
 Colocación normal de Ether	Hasta 1 carta de mano por turno
 Ataques	1 por Resonante por turno
