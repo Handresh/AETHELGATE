@@ -444,6 +444,16 @@ async function testUxInBrowser() {
         image.naturalWidth > 0;
     })()`), 'El objetivo del Martillo muestra el efecto y conserva acceso a sus controles');
 
+    await setupArtifact('manto-de-proteccion', 'inicio', (p) => {
+      p.hand=[{uid:'inicio-carambano',cardId:'carambano-de-hielo'}];
+      p.reserve=[{uid:'inicio-ether',cardId:'dron'}];
+      p.placedEther=false;
+      p.team.forEach(r=>{r.channel=null;});
+    });
+    await evaluate('document.querySelector("[data-type=hand][data-id=inicio-carambano]").click();true');
+    assert.equal(await evaluate('Boolean(document.querySelector("[data-action=play][data-id=inicio-carambano]"))'),false,'Carámbano no se juega en Inicio');
+    assert.equal(await evaluate('Boolean(document.querySelector("[data-action=resource][data-id=inicio-carambano]"))'),true,'La carta sí puede colocarse como Ether');
+
     const frostProtocols = [
       ['carambano-de-hielo', [1, 2, 0], false, 'preparacion'],
       ['carambano-de-hielo', [1, 2, 0], false, 'batalla'],

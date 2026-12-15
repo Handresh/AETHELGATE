@@ -1081,6 +1081,7 @@
     if(t.id==='cobertura'||t.id==='escudo-ultima')return hasChannel(p)&&Boolean(state.response&&state.response.type==='attack'&&state.response.defender.owner===p);
     if(t.id==='respuesta-instintiva')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!state.response.defender.resonant.dead&&state.response.defender.resonant.template.faction==='Drkónic');
     if(t.id==='carambano-de-hielo'){
+      if(state.phase==='inicio')return false;
       const canPlayNow=state.response
         ?state.response.type==='attack'&&!state.response.cancelled
         :p===localPlayer()&&humanTurnNow();
