@@ -99,6 +99,8 @@
   ];
 
   const DRKONIC_PROTOCOLS = [
+    {id:'congelar-la-mente',name:'Congelar la Mente',faction:'Drkónic',cost:1,copies:3,defaultCopies:0,speed:'Rápido',text:'Niega la activación de una habilidad de un Resonante Congelado.'},
+    {id:'metal-escarchado',name:'Metal Escarchado',faction:'Drkónic',cost:1,copies:3,defaultCopies:0,speed:'Normal',text:'Selecciona un Artefacto en juego, luego disipa tantos contadores de Escarcha como coste tenga el Artefacto seleccionado y destrúyelo.'},
     {id:'congelacion-permanente',name:'Congelación Permanente',faction:'Drkónic',cost:3,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 3 contadores de Escarcha a un Resonante oponente. Ese Resonante no puede atacar, activar habilidades ni canalizar Protocolos hasta el final del próximo turno.'},
     {id:'tormenta-de-escarcha',name:'Tormenta de Escarcha',faction:'Drkónic',cost:2,copies:3,defaultCopies:1,speed:'Rápido',text:'Aplica 1 contador de Escarcha a todos los Resonantes oponentes.'},
     {id:'carambano-de-hielo',name:'Carámbano de Hielo',faction:'Drkónic',cost:1,copies:3,defaultCopies:1,speed:'Rápido',text:'Aplica 1 contador de Escarcha a un Resonante oponente.'},

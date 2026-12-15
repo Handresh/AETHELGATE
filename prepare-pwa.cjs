@@ -6,7 +6,9 @@ function prepare() {
   const root = __dirname;
   const assets = directory => fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(entry => {
     const relative = `${directory}/${entry.name}`;
-    return entry.isDirectory() ? assets(relative) : /\.(jpg|jpeg|png|svg|webp|ico)$/i.test(entry.name) ? [relative] : [];
+    if (entry.isDirectory()) return assets(relative);
+    if (/\.jpe?g$/i.test(entry.name) && fs.existsSync(path.join(root, relative.replace(/\.jpe?g$/i, '.webp')))) return [];
+    return /\.(jpg|jpeg|png|svg|webp|ico)$/i.test(entry.name) ? [relative] : [];
   });
   const scripts = directory => fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(entry => {
     const relative = `${directory}/${entry.name}`;

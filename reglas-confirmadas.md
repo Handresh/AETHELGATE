@@ -62,6 +62,11 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 - Puede activar su habilidad una vez por turno propio en Preparación o Batalla, fuera de una ventana de respuesta.
 - Autoinflige 1 punto de daño como coste. Disipa todos los contadores de Escarcha de ambos lados del campo y gana +1 ATK por cada contador disipado hasta el final de su siguiente combate.
 
+## Metal Escarchado
+
+- Los contadores pueden disiparse de cualquier Resonante en juego y distribuirse entre varios.
+- Si no hay suficientes contadores, se disipan los disponibles y el Artefacto no se destruye.
+
 ## Agotado
 
 - El indicador Agotado corresponde al bloqueo causado por un efecto. Consumir los ataques disponibles no aplica el estado.

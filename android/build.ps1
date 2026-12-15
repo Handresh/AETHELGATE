@@ -60,7 +60,9 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($apk, (Join-Path $dex 'classes.dex'), 'classes.dex') | Out-Null
         $webFiles = @('index.html','styles.css','screens.css','app.js','card-motion.js','game-audio.js','pwa.js','manifest.webmanifest')
         $webFiles += Get-ChildItem -LiteralPath (Join-Path $root 'src') -File -Recurse -Filter '*.js' | ForEach-Object { $_.FullName.Substring($root.Length + 1) }
-        $webFiles += Get-ChildItem -LiteralPath (Join-Path $root 'assets') -File -Recurse | ForEach-Object { $_.FullName.Substring($root.Length + 1) }
+        $webFiles += Get-ChildItem -LiteralPath (Join-Path $root 'assets') -File -Recurse |
+            Where-Object { $_.Extension -notin @('.jpg','.jpeg') -or !(Test-Path -LiteralPath ([IO.Path]::ChangeExtension($_.FullName, '.webp'))) } |
+            ForEach-Object { $_.FullName.Substring($root.Length + 1) }
         foreach ($file in $webFiles) {
             # AssetManager abre las rutas del APK con barras normales.
             $entry = 'assets/' + $file.Replace('\', '/')

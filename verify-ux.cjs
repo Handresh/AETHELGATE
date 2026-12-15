@@ -523,6 +523,48 @@ async function testUxInBrowser() {
     await evaluate(`${passResponse}.click(); true`);
     await waitFor(`${saved}.players[0].team[0].kryssaraAtk === 0`, 'El aumento termina al concluir el combate');
 
+
+    for (const available of [2, 1]) {
+      await setupArtifact('manto-de-proteccion', 'preparacion', (p, opponent) => {
+        p.hand = [{uid:'test-metal',cardId:'metal-escarchado'}];
+        p.reserve = [{uid:'metal-ether',cardId:'dron'}];
+        p.team.forEach(r => {r.channel=null;r.artifacts=[];r.frostCounters=0;});
+        opponent.team.forEach(r => {r.artifacts=[];r.frostCounters=0;});
+        opponent.team[0].artifacts=[{uid:'metal-target',cardId:'espada-de-drkonia'}];
+        p.team[1].frostCounters=1;p.team[1].frostExpiresOn=[5];
+        if(available===2){opponent.team[1].frostCounters=1;opponent.team[1].frostExpiresOn=[5];}
+      });
+      await evaluate('document.querySelector("[data-type=hand][data-id=test-metal]").click();true');
+      await evaluate('document.querySelector("[data-action=play][data-id=test-metal]").click();true');
+      await waitFor(`Boolean(${channel})`, 'Canalizador para Metal Escarchado');
+      await evaluate(`${channel}.click();true`);
+      await waitFor('Boolean(document.querySelector(".modal-option"))', 'Elección del Artefacto');
+      await evaluate('document.querySelector(".modal-option").click();true');
+      for(let i=0;i<available;i++){
+        await waitFor(`Boolean(${channel})`, 'Selección de Escarcha');
+        await evaluate(`${channel}.click();true`);
+      }
+      await waitFor(`${saved}.players[0].discard.some(c=>c.uid==='test-metal')`, 'Metal Escarchado resuelto');
+      const outcome=await evaluate(saved);
+      assert.equal(outcome.players[1].team[0].artifacts.length,available===2?0:1);
+      assert.equal(outcome.players[0].team[1].frostCounters,0);
+      if(available===2)assert.equal(outcome.players[1].team[1].frostCounters,0);
+    }
+    await setupArtifact('manto-de-proteccion', 'preparacion', (p, opponent) => {
+      Object.assign(p.team[0], {id:'kryssara',int:10,frostCounters:1,artifacts:[]});
+      opponent.hand=[{uid:'test-freeze-mind',cardId:'congelar-la-mente'}];
+      opponent.reserve=[{uid:'mind-ether',cardId:'dron'}];
+      opponent.team.forEach(r=>{r.channel=null});
+    });
+    await evaluate(`${kryssaraCard}.click();true`);
+    await evaluate(`${kryssaraAbility}.click();true`);
+    await waitFor(`${saved}.players[1].discard.some(c=>c.uid==='test-freeze-mind')`, 'La IA responde con Congelar la Mente');
+    const negated=await evaluate(saved);
+    assert.equal(negated.players[0].team[0].int,9,'El coste pagado no se devuelve');
+    assert.equal(negated.players[0].team[0].frostCounters,1);
+    assert.equal(negated.players[0].team[0].kryssaraAtk,0);
+    assert.equal(negated.players[1].reserve.length,0);
+
     console.log('UX en Edge verificada: móvil sin overflow, modal de Reglas rápidas y aviso de Ether en Inicio.');
     await cdp('Browser.close');
     socket.close();
