@@ -1063,11 +1063,18 @@
     const t=cardTemplate(card.cardId);
     if(state.cardSequence||state.effectSequence||!t)return false;
     if(isPvpMatch()&&state.response?.type==='attack')return hasPvpResponsePriority()&&hasChannel(p)&&NetProtocol.canPlayPvpAttackResponse(state.response,p,t.id);
-    if(state.response?.type==='ability')return false;
+    if(state.response?.type==='ability'){
+      const pending=state.response;
+      return t.id==='congelar-la-mente'&&pending.owner!==p&&!pending.cancelled
+        &&isFrozen(pending.origin)&&alive(p).some(r=>ethari.canChannel(r)&&availableEther(p)>=effectiveCost(p,t,r));
+    }
     if(state.response?.type==='protocol')return t.id==='interferencia'&&hasChannel(p)&&state.response.opponent===p&&state.response.targetedArtifactAlly&&!state.response.cancelled;
     if(state.response?.type==='counter')return t.id==='contrafase'&&hasChannel(p)&&ethari.legal(p,t,card);
     if(t.faction==='Ethari'&&t.kind==='protocol')return hasChannel(p)&&ethari.legal(p,t,card);
     if(t.kind==='artifact') return !state.response&&p===state.players[state.activeIndex]&&!p.isAI&&(state.phase==='preparacion'||state.phase==='recuperacion')&&alive(p).some(r=>equipChoices(r,t.id).length>0);
+    if(t.id==='metal-escarchado')return p===state.players[state.activeIndex]&&!p.isAI
+      &&['preparacion','recuperacion'].includes(state.phase)&&hasChannel(p)
+      &&state.players.some(owner=>alive(owner).some(r=>r.artifacts.length));
     if(t.id==='levantamiento-de-marea')return p===state.players[state.activeIndex]&&!p.isAI&&(state.phase==='preparacion'||state.phase==='recuperacion')&&hasChannel(p)&&alive(p).some(r=>r.int<r.template.maxInt);
     if(t.speed==='Normal'||t.speed==='Permanente')return p===state.players[state.activeIndex]&&!p.isAI&&(state.phase==='preparacion'||state.phase==='recuperacion')&&hasChannel(p);
     if(t.id==='reparacion') return hasChannel(p)&&state.phase==='final'&&state.activeIndex!==state.players.indexOf(p)&&alive(p).some(r=>r.damageThisTurn>0&&r.int<r.template.maxInt);
@@ -1234,7 +1241,7 @@
       },true); return;
     }
     const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(r=>
-      t.id==='carambano-de-hielo'?canChannelIceIcicle(p,r,t):ethari.canChannel(r));
+      ['carambano-de-hielo','congelar-la-mente'].includes(t.id)?canChannelIceIcicle(p,r,t):ethari.canChannel(r));
     if(!channels.length){addLog('No hay un canalizador disponible para ese Protocolo.');render();return;}
     const resolve=channeler=>{
       if(!channeler||!ethari.canChannel(channeler))return;
@@ -1326,6 +1333,48 @@
         if(r){const actual=restoreIntegrity(r,2);addLog(`${r.template.name} restaura ${actual} INT.`,'good');}
         finishProtocol(p,card);
       });
+      return;
+    }
+    if(t.id==='congelar-la-mente'){
+      const pending=state.response;
+      if(pending?.type==='ability'&&!pending.cancelled&&pending.owner!==p&&isFrozen(pending.origin)){
+        chain.cancelLink(pending,'congelar-la-mente');
+        addLog(`Congelar la Mente niega la habilidad de ${pending.origin.template.name}.`,'important');
+      }
+      finishProtocol(p,card);
+      return;
+    }
+    if(t.id==='metal-escarchado'){
+      const artifacts=state.players.flatMap(owner=>alive(owner).flatMap(r=>r.artifacts.map(a=>({owner,r,a}))));
+      if(!artifacts.length){finishProtocol(p,card);return;}
+      ask('Metal Escarchado: elige un Artefacto en juego',artifacts.map(({owner,r,a})=>({
+        cardId:a.cardId,label:artifactInfo(a).name,
+        detail:`${owner.name} · ${r.template.name} · ${artifactInfo(a).cost} contadores de Escarcha`
+      })),index=>{
+        const choice=artifacts[index],cost=artifactInfo(choice.a).cost;
+        const total=state.players.flatMap(player=>alive(player)).reduce((sum,r)=>sum+frostCount(r),0);
+        let remaining=Math.min(cost,total);
+        const finish=()=>{
+          if(total>=cost){
+            const at=choice.r.artifacts.indexOf(choice.a);
+            if(at>=0){choice.r.artifacts.splice(at,1);choice.owner.discard.push({uid:choice.a.uid,cardId:choice.a.cardId});addLog(`Metal Escarchado destruye ${artifactInfo(choice.a).name}.`,'good');}
+          }else addLog('No hay suficiente Escarcha para destruir el Artefacto.','important');
+          finishProtocol(p,card);
+        };
+        const chooseCounter=()=>{
+          const targets=state.players.flatMap(owner=>alive(owner)).filter(r=>frostCount(r)>0);
+          if(!remaining||!targets.length){finish();return;}
+          chooseResonant(`Metal Escarchado: disipa ${remaining} contador(es)`,targets,r=>{
+            if(!r){finish();return;}
+            const count=frostCount(r);
+            const expiry=Array.from({length:count},(_,i)=>Number.isInteger(r.frostExpiresOn?.[i])?r.frostExpiresOn[i]:state.turnNumber);
+            expiry.sort((a,b)=>a-b).shift();
+            r.frostExpiresOn=expiry;r.frostCounters=count-1;remaining--;
+            chooseCounter();
+          });
+        };
+        chooseCounter();
+      },t.id);
       return;
     }
     if(t.id==='embate-igneo'){
@@ -1489,11 +1538,23 @@
   function hideResonantInSlot(selector){
     return hideAbilitySource(`${selector} > :is(.mat-face:first-child, .mat-integrity-orb, .mat-res-stats, .mat-desfase-echoes, .mat-desfase-dot, .mat-burn-fx, .mat-burn-counter, .mat-frost-fx, .mat-frost-counter, .mat-stun-fx, .mat-stun-chip)`);
   }
-  function showResonantAbility(p,r,{triggered=false}={}){
-    if((r.dead&&!triggered)||ethari.isFreezeLocked(r)||r.stunnedUntil||(!r.dead&&!resolveBleeding(r)))return Promise.resolve(false);
+  async function showResonantAbility(p,r,{triggered=false,bleedingResolved=false}={}){
+    if((r.dead&&!triggered)||ethari.isFreezeLocked(r)||r.stunnedUntil||(!r.dead&&!bleedingResolved&&!resolveBleeding(r)))return false;
     if(!triggered)chain.recordResponse(r.template.id);
     const slot=resonantSlotSelector(state.players.indexOf(p),r.template.id);
-    return showCardAbility(p,r.template,`${slot} > .mat-face:first-child`,slot);
+    const match=state;
+    if(!await showCardAbility(p,r.template,`${slot} > .mat-face:first-child`,slot)||state!==match)return false;
+    const opponent=match.players[1-match.players.indexOf(p)];
+    const info=cardTemplate('congelar-la-mente');
+    const counter=opponent?.hand.find(card=>card.cardId===info.id);
+    if(!isFrozen(r)||!counter||!alive(opponent).some(c=>ethari.canChannel(c)&&availableEther(opponent)>=effectiveCost(opponent,info,c)))return true;
+    const pending={type:'ability',owner:p,origin:r,cardId:r.template.id};
+    if(opponent.isAI){
+      const previous=match.response;
+      match.response=pending;
+      try{await playCard(opponent,counter);}finally{match.response=previous;}
+    }else await chain.waitForResponse(pending);
+    return !pending.cancelled&&state===match&&match.screen==='game';
   }
   function showArtifactAbility(p,r,a){
     if(r.dead||!r.artifacts.includes(a))return Promise.resolve(false);
@@ -1591,10 +1652,9 @@
     r.abilityUsed=true;
     applyDamage(r,1,p);
     if(r.dead||match.screen!=='game'){render();return;}
-    if(!await showResonantAbility(p,r)||state!==match)return;
-    const cancelled=await chain.waitForResponse({type:'ability',owner:p,origin:r,cardId:r.template.id});
+    if(!await showResonantAbility(p,r,{bleedingResolved:true})||state!==match)return;
     if(state!==match||match.screen!=='game')return;
-    if(!cancelled&&!r.dead){
+    if(!r.dead){
       const cleared=dispelFrost();
       r.kryssaraAtk=(r.kryssaraAtk||0)+cleared;
       addLog(`Kryssara disipa ${cleared} de Escarcha y obtiene +${cleared} ATK hasta el final de su siguiente combate.`,'good');
@@ -1606,10 +1666,12 @@
     if(r.template.faction==='Ethari')return ethari.ability(p,r);
     if(r.dead||state.screen!=='game'||state.phase!=='preparacion'||p!==state.players[state.activeIndex]||resonantSelection)return;
     if(r.template.id==='ashira'){
-      if(!await showResonantAbility(p,r))return;
+      if(!resolveBleeding(r))return;
+      applyDamage(r,1,p);
+      if(r.dead||state.screen!=='game')return;
+      if(!await showResonantAbility(p,r,{bleedingResolved:true}))return;
       chooseResonant('Ashira: elige un Resonante aliado para potenciar',alive(p),x=>{
         if(!x)return;
-        applyDamage(r,1,p);
         if(state.screen!=='game')return;
         if(!x.dead){
           x.atkTurn+=2;
@@ -3324,7 +3386,7 @@
     }
     const combat=r.type==='attack';
     const actions=options.abilities.map(ability=>({...ability,origin:'En mesa'}));
-    if(combat||r.type==='protocol'||r.type==='counter')for(const card of options.hand){
+    if(combat||r.type==='protocol'||r.type==='counter'||r.type==='ability')for(const card of options.hand){
       const cost=effectiveCost(localPlayer(),cardTemplate(card.cardId));
       actions.push({cardId:card.cardId,handUid:card.uid,origin:'En mano',detail:`Protocolo rápido · ${cost} Ether`});
     }

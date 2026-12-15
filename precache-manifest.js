@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "aedcefa599bcd31f";
+self.AETHELGATE_VERSION = "53622dc86635e2c9";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -33,11 +33,13 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/protocols/carambano-de-hielo.webp",
   "./assets/cards/drkonic/protocols/cicatrices-de-guerra.webp",
   "./assets/cards/drkonic/protocols/congelacion-permanente.webp",
+  "./assets/cards/drkonic/protocols/congelar-la-mente.webp",
   "./assets/cards/drkonic/protocols/embate-igneo.webp",
   "./assets/cards/drkonic/protocols/herida-voluntaria.webp",
   "./assets/cards/drkonic/protocols/intercepcion-oportuna.webp",
   "./assets/cards/drkonic/protocols/juramento-a-veyrath.webp",
   "./assets/cards/drkonic/protocols/levantamiento-de-marea.webp",
+  "./assets/cards/drkonic/protocols/metal-escarchado.webp",
   "./assets/cards/drkonic/protocols/respuesta-instintiva.webp",
   "./assets/cards/drkonic/protocols/suelo-de-escarcha.webp",
   "./assets/cards/drkonic/protocols/tormenta-de-escarcha.webp",

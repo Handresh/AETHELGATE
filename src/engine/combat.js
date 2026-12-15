@@ -133,7 +133,7 @@
       const applyNyra = async () => {
         options.activateNyra = ethari.payAction(p, attacker, 1);
         if (options.activateNyra) {
-          if (!await showResonantAbility(p, attacker)) return;
+          if (!await showResonantAbility(p, attacker)) return finish();
           attacker.abilityUsed = true;
           addLog(`${attacker.template.name} activa su habilidad de ataque.`);
         }
