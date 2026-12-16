@@ -3270,7 +3270,7 @@
         <aside class="mat-console" aria-label="Panel de partida">
           ${renderMatchResources(p)}
           <section id="mat-detail" class="mat-console-section mat-detail">${detail||'<p class="small-note">Selecciona una carta del tablero para ver sus acciones.</p>'}</section>
-          <details class="mat-history"><summary>Registro de duelo</summary><div>${renderLog()}</div></details>
+          <details class="mat-history"><summary>Registro<span> de duelo</span></summary><div>${renderLog()}</div></details>
         </aside>
       </div>
     </div>`;

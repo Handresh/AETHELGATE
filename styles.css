@@ -3473,6 +3473,45 @@ body.in-match main {
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .match-exit-control { padding: 5px 7px; font-size: 9px; top: 5px; left: 5px; }
+  .mat-layout { grid-template-columns: minmax(0, 1fr) clamp(208px, 32vw, 288px); gap: 5px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .mat-side-panel { gap: 2px; }
+  body.in-match .mat-console {
+    display: flex;
+    padding: 4px 6px;
+    gap: 3px;
+    border-radius: 9px;
+  }
+  .mat-console-section { padding-bottom: 3px; margin: 0; flex: none; }
+  .mat-resources-head { justify-content: flex-end; }
+  .mat-resources-head .eyebrow, .mat-history summary span { display: none; }
+  .mat-audio-controls { gap: 3px; }
+  .mat-audio-controls .mat-icon-toggle { width: 28px; height: 28px; }
+  .mat-history { order: -1; flex: none; }
+  .mat-history:not([open]) { height: 0; }
+  .mat-history summary { position: relative; z-index: 1; width: fit-content; line-height: 28px; padding: 0; font-size: 11px; }
+  .mat-history[open] > div { max-height: 32dvh; overflow-y: auto; }
+  .mat-ether-summary { gap: 4px; margin: 2px 0; }
+  .mat-ether-summary > div { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; border-radius: 5px; }
+  .mat-ether-summary dt { font-size: clamp(9px, 4.6cqw, 11px); }
+  .mat-ether-summary dd { margin: 0; font-size: 14px; }
+  .mat-console .small-note, .mat-console .mat-banner-link, .mat-detail .eyebrow {
+    margin: 0; padding: 0; font-size: clamp(10px, 4.4cqw, 12px); line-height: 1.15; letter-spacing: 0;
+  }
+  .mat-detail:has(.mat-sidebar-card-button) {
+    display: flex; flex-direction: column; flex: 1 0 auto; gap: 3px;
+    text-align: center; border: 0; padding: 0;
+  }
+  .mat-detail h3 { margin: 0; font-size: clamp(12px, 5.5cqw, 15px); line-height: 1.1; }
+  .mat-detail .mat-sidebar-card-button { flex: 1 0 60px; position: relative; }
+  .mat-detail .mat-sidebar-card {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+    margin: 0; object-fit: contain; box-shadow: none;
+  }
+  .mat-detail .mat-effect { margin: 0; text-align: left; font-size: clamp(10px, 3dvh, 13px); line-height: 1.2; overflow-wrap: anywhere; }
+  .mat-live-stats, .mat-status-badges { gap: 2px; margin: 0; justify-content: center; }
+  .mat-live-stats span, .mat-status-chip { padding: 2px 3px; font-size: 10px; line-height: 1.1; }
 }
 .mat-phase-owner span { font-size: clamp(8px, 2.1cqw, 13px); }
 .mat-phase-name {
