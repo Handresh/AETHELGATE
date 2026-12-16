@@ -1577,14 +1577,12 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-ether-summary > div {
   min-width: 0;
   padding: 6px 7px;
-  border: 1px solid #527c9180;
+  border: 1px solid #8056b1;
   border-radius: 8px;
-  background: linear-gradient(150deg, #1b4154, #112334);
+  background: linear-gradient(150deg, #382354, #19192f);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
-.mat-ether-summary > div:last-child { border-color: #9c755d70; background: linear-gradient(150deg, #3d3244, #1a2235); }
-.mat-ether-summary dt { color: var(--text); font-size: clamp(9px, 1vw, 12px); font-weight: 650; line-height: 1.2; }
-.mat-ether-summary dd { margin: 2px 0 0; color: var(--cyan-soft); font-size: clamp(16px, 2.4vw, 25px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.mat-ether-summary > div:last-child dd { color: var(--gold); }
+.mat-ether-summary dd { margin: 0; color: #eddbff; font-size: clamp(16px, 2.4vw, 25px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .mat-resources { padding-bottom: 8px; }
 .mat-resources-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .mat-resources-head .eyebrow { margin: 0; }
@@ -3445,18 +3443,21 @@ body.in-match main {
   color: #ffdd96;
   background: linear-gradient(#453421,#211a17);
 }
-.mat-ether-summary > div { position: relative; overflow: hidden; }
+.mat-ether-summary > div:last-child { border-color: #a44957; background: linear-gradient(150deg, #462032, #201624); }
+/* Conserva el nombre del recurso para los lectores de pantalla. */
+.mat-ether-summary dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mat-ether-summary > div:last-child dd { color: #ffdcdf; }
 .mat-ether-summary > div::before {
   content: "";
-  position: absolute;
-  right: 9%;
-  bottom: 10%;
-  height: 49%;
+  height: clamp(20px, 3dvh, 30px);
   aspect-ratio: .78;
-  background: conic-gradient(from 36deg, #51cafa, #c6ffff 18%, #1674ba 18%, #84caff 40%, #2b5daf 40%, #207bca 62%, #99ebff 62%, #f2ffff 81%, #66e6ff 81%);
+  background: conic-gradient(from 36deg, #b164ff, #edd7ff 18%, #7922d2 18%, #c688ff 40%, #521494 40%, #9631ec 62%, #d7aaff 62%, #fff2ff 81%, #b451ff 81%);
   clip-path: polygon(50% 0, 100% 43%, 73% 86%, 50% 100%, 27% 86%, 0 43%);
 }
-.mat-ether-summary > div:last-child::before { transform: rotate(90deg); filter: hue-rotate(200deg) saturate(.8); }
+.mat-ether-summary > div:last-child::before {
+  transform: rotate(90deg);
+  background: conic-gradient(from 36deg, #ff4356, #ffd5d7 18%, #c41126 18%, #ff6868 40%, #87071d 40%, #ed1427 62%, #ff9090 62%, #fff4ee 81%, #ff3044 81%);
+}
 .mat-console {
   border-color: #657485;
   background: radial-gradient(ellipse at 50% 36%, #183653, transparent 68%), linear-gradient(155deg,#12233a,#070e1b 73%);
@@ -3493,9 +3494,9 @@ body.in-match main {
   .mat-history summary { position: relative; z-index: 1; width: fit-content; line-height: 28px; padding: 0; font-size: 11px; }
   .mat-history[open] > div { max-height: 32dvh; overflow-y: auto; }
   .mat-ether-summary { gap: 4px; margin: 2px 0; }
-  .mat-ether-summary > div { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; border-radius: 5px; }
-  .mat-ether-summary dt { font-size: clamp(9px, 4.6cqw, 11px); }
-  .mat-ether-summary dd { margin: 0; font-size: 14px; }
+  .mat-ether-summary > div { padding: 1px 4px; border-radius: 5px; }
+  .mat-ether-summary > div::before { height: 17px; }
+  .mat-ether-summary dd { font-size: 14px; }
   .mat-console .small-note, .mat-console .mat-banner-link, .mat-detail .eyebrow {
     margin: 0; padding: 0; font-size: clamp(10px, 4.4cqw, 12px); line-height: 1.15; letter-spacing: 0;
   }
