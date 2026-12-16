@@ -216,6 +216,12 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert(await inside('window.gameDocumentBeforeRotation === d && Boolean(d.querySelector(".mat-board"))'), 'Girar durante un duelo conserva la partida sin recarga');
     for (const [width, height] of [[722, 332], [640, 300], [844, 390], [1280, 800]]) {
       await viewport(width, height, true);
+      const ether = await inside(`[...d.querySelectorAll('.mat-ether-summary > div')].map(box=>{
+        const gem=w.getComputedStyle(box,'::before'), label=w.getComputedStyle(box.querySelector('dt'));
+        return label.clipPath==='inset(50%)' && gem.position==='static' && gem.backgroundImage.includes('conic-gradient')
+          && box.scrollWidth<=box.clientWidth && /^\\d+$/.test(box.querySelector('dd').textContent);
+      })`);
+      assert.deepEqual(ether,[true,true],`Cristales y cantidades de Ether en ${width}×${height}`);
       const geometry = await inside(`(() => {
         const rect = selector => d.querySelector(selector).getBoundingClientRect();
         const phase = rect(".mat-phase-bar"), board = d.querySelector(".mat-board");
