@@ -3289,6 +3289,7 @@
     const project=globalThis.AethelgateCardMotion?.boardProjection(board);
     if(!project)return;
     const bounds=hand.getBoundingClientRect();
+    const atBottom=getComputedStyle(hand).getPropertyValue('--hand-at-bottom').trim()==='1';
     const count=hand.children.length;
     for(const [index,slot] of Array.from(hand.children).entries()){
       const {left,top,width,height}=handCardPosition(count,index,0);
@@ -3299,7 +3300,7 @@
       const clearance=offset+Math.sin(angle)*anchor.width*1.397*1.1/2+6;
       Object.assign(slot.style,{
         left:`${anchor.x-bounds.left-anchor.width/2}px`,
-        top:`${Math.min(anchor.y-bounds.top,bounds.height-clearance)-1}px`,
+        top:`${Math.min(atBottom?bounds.height:anchor.y-bounds.top,bounds.height-clearance)-1}px`,
         width:`${anchor.width}px`,
         height:'1px'
       });

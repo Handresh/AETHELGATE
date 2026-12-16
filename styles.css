@@ -1478,6 +1478,12 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-stat-defense { --stat-accent: #52cbff; --stat-edge: #357b9f; }
 .mat-artifacts > .mat-face { position: absolute; inset: 0 auto 0 var(--artifact-offset, 0%); z-index: 1; }
 .mat-artifacts > .mat-artifact-rear { z-index: 0; }
+/* La mano ocupa una capa superior al tablero. Abrir hacia el Resonante. */
+.mat-artifacts > .mat-field-ability-menu { top: auto; bottom: 100%; }
+@media (pointer: coarse), (max-width: 900px) {
+  .mat-artifacts > .mat-field-ability-menu { min-width: 86px; padding: 3px; }
+  .mat-artifacts > .mat-field-ability-menu .btn { min-height: 40px; font-size: 13px; }
+}
 .mat-zone .mat-zone-count {
   position: absolute;
   top: 4px;
@@ -1639,7 +1645,8 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .mat-layout { grid-template-columns: minmax(0, 1fr) clamp(144px, 23vw, 210px); grid-template-rows: minmax(0, 1fr); }
-  .mat-board { width: min(91%, calc((100dvh - 12px) * 1.25)); transform: perspective(max(500px, 165cqw)) rotateX(25deg); }
+  .mat-board { width: min(91%, calc((100dvh - 12px) * 1.21)); transform: translateY(-5%) perspective(max(500px, 165cqw)) rotateX(25deg); }
+  .mat-player-hand { --hand-at-bottom: 1; }
   .mat-sidebar-card { max-height: 44dvh; }
   .mat-phase-bar { gap: 3px; padding: 2px 4px; }
   .mat-phase-owner strong { font-size: 12px; }

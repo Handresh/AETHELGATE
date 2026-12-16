@@ -294,6 +294,36 @@ async function testUxInBrowser() {
       await waitFor('Boolean(document.querySelector(".mat-board"))', 'Tablero reanudado para probar Artefactos');
       return snapshot;
     };
+    const tapCenter = async selector => {
+      const point = await evaluate(`(() => {
+        const button=document.querySelector('${selector}');
+        const rect=button.getBoundingClientRect();
+        const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
+        const hit=document.elementFromPoint(x,y);
+        return {x,y,ok:button.contains(hit),blockedBy:hit?.outerHTML.slice(0,150)};
+      })()`);
+      assert(point.ok, selector+' tapado por '+point.blockedBy);
+      await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
+      await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    };
+    // El contenedor móvil rota la pantalla vertical a un tablero horizontal.
+    for(const [width,height] of [[844,390],[640,360],[740,320]]){
+      await setupArtifact('nucleo-de-sobrecarga','recuperacion',p=>{
+        p.team[1].artifacts=p.team[0].artifacts;
+        p.team[0].artifacts=[];
+        p.hand.push(...p.deck.splice(0,7-p.hand.length));
+      });
+      await call('Emulation.setTouchEmulationEnabled',{enabled:true});
+      await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+      await wait(300);
+      await tapCenter('.mat-artifacts [data-artifact-uid=test-artifact]');
+      await waitFor('Boolean(document.querySelector("[data-action=artifact-ability]"))','Menú táctil de Artefacto');
+      await tapCenter('[data-action=artifact-ability]');
+      await waitFor(`${saved}.players[0].team[1].artifacts[0].used`,'Activación táctil '+width+'x'+height);
+      await call('Emulation.setTouchEmulationEnabled',{enabled:false});
+      await call('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+      await wait(250);
+    }
     const overload = await setupArtifact('nucleo-de-sobrecarga','recuperacion');
     await evaluate('document.querySelector("[data-artifact-uid=test-artifact]").click(); true');
     const activateOverload = 'document.querySelector("[data-action=artifact-ability][data-kind=nucleo-de-sobrecarga]")';
