@@ -261,6 +261,22 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         })()`);
         assert(panel.every(p=>p.overflow<=1 && p.horizontal<=1 && p.height>=59 && p.fit==='contain' && p.accessible),
           `Panel sin desplazamiento en ${width}×${height}: ${JSON.stringify(panel)}`);
+        const preview = await inside(`(async () => {
+          d.querySelector('.mat-sidebar-card-button').click();
+          const overlay=d.querySelector('#card-preview');
+          const dialog=overlay.querySelector('[role=dialog]');
+          const image=dialog.querySelector('img'), close=dialog.querySelector('button');
+          await image.decode();
+          const card=image.getBoundingClientRect(), button=close.getBoundingClientRect();
+          const visible=card.top>=0 && card.bottom<=w.innerHeight && card.left>=0 && card.right<=w.innerWidth;
+          const fullImage=Math.abs(card.width/card.height-image.naturalWidth/image.naturalHeight)<0.01;
+          const onlyCard=dialog.children.length===2 && dialog.textContent.trim()==='×' && Boolean(image.alt);
+          const unobstructed=card.right<=button.left;
+          close.click();
+          return {visible,fullImage,onlyCard,unobstructed,closed:overlay.hidden};
+        })()`);
+        assert.deepEqual(preview,{visible:true,fullImage:true,onlyCard:true,unobstructed:true,closed:true},
+          `Vista ampliada completa en ${width}×${height}`);
       }
     }
     await viewport(844, 390, true);

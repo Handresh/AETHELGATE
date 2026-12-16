@@ -298,7 +298,6 @@
   const swipeCardGalleries=()=>location.hostname==='appassets.androidplatform.net'||matchMedia('(pointer: coarse)').matches;
   const $cardPreview = document.getElementById('card-preview');
   const $cardPreviewImage = document.getElementById('card-preview-image');
-  const $cardPreviewTitle = document.getElementById('card-preview-title');
   let state = newSetupState();
   let modalCallback = null;
   let responseResolver = null;
@@ -1169,8 +1168,8 @@
   function openCardPreview(id){
     const image=cardImage(id);if(!image)return;
     const card=cardTemplate(id),resonant=resTemplate(id);
-    $cardPreviewTitle.textContent=card?.name||resonant?.name||bannerTemplate(id)?.name||BANNER.name;
-    $cardPreviewImage.src=image;$cardPreviewImage.alt=$cardPreviewTitle.textContent;
+    $cardPreviewImage.src=image;
+    $cardPreviewImage.alt=card?.name||resonant?.name||bannerTemplate(id)?.name||BANNER.name;
     $cardPreview.hidden=false;
   }
   function closeCardPreview(){ $cardPreview.hidden=true;$cardPreviewImage.removeAttribute('src'); }

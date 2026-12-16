@@ -948,12 +948,27 @@ button.deck-choice:hover, button.deck-choice:focus-visible { border-color: var(-
 .mat-desfase-marker { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 7; padding: 2px 4px; border: 1px solid #e4b3ff; border-radius: 4px; background: #3d124ded; color: #fff; font-size: clamp(6px, .7vw, 10px); white-space: nowrap; pointer-events: none; }
 .mat-phased > .mat-face:first-child { box-shadow: 0 0 10px #dd74ff99; }
 .deck-catalog-preview:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.card-preview { z-index: 200; }
-.card-preview-panel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: min(700px, 96vw); max-height: 96vh; padding: 18px 22px 20px; border: 1px solid #537889; border-radius: 14px; background: linear-gradient(145deg, #10202b, #080f17); box-shadow: 0 24px 100px #000d, 0 0 35px #46d9ff1c; }
-.card-preview-panel .eyebrow { align-self: start; }
-.card-preview-panel h2 { align-self: start; margin: 0; font-size: 16px; }
-.card-preview-panel img { display: block; max-width: min(62vh, 86vw); max-height: 78vh; width: auto; height: auto; object-fit: contain; border-radius: 7px; box-shadow: 0 12px 35px #000a; }
-.card-preview-close { position: absolute; z-index: 1; top: 10px; right: 11px; width: 34px; height: 34px; border: 1px solid #536f7e; border-radius: 50%; color: #e9f6fb; background: #0b1822eF; cursor: pointer; font-size: 21px; }
+.card-preview {
+  --preview-height: min(100dvh, var(--visible-height, 100dvh));
+  --preview-padding: 12px;
+  --preview-controls-width: 52px;
+  bottom: auto;
+  height: var(--preview-height);
+  padding: var(--preview-padding);
+  z-index: 200;
+}
+.card-preview-panel { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 8px; }
+.card-preview-panel img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(700px, calc(100vw - 2 * var(--preview-padding) - var(--preview-controls-width)));
+  max-height: calc(var(--preview-height) - 2 * var(--preview-padding));
+  object-fit: contain;
+  border-radius: 7px;
+  box-shadow: 0 12px 35px #000a;
+}
+.card-preview-close { width: 44px; height: 44px; padding: 0; border: 1px solid #536f7e; border-radius: 50%; color: #e9f6fb; background: #0b1822ef; cursor: pointer; font-size: 24px; }
 
 /* Mulligan y fin de partida */
 .mulligan-panel { max-width: 1450px; margin: 8px auto; }
