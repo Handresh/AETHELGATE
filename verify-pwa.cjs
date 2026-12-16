@@ -234,6 +234,28 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
       assert(geometry.visibleCards && geometry.centered && !geometry.blocked.length && geometry.visibleAdvance,
         `Fases centradas sin tapar cartas ni estadísticas en ${width}×${height}: ${JSON.stringify(geometry)}`);
       if (height <= 390) assert(geometry.width >= (height - 12) * 1.2, 'Tablero ampliado en horizontal');
+      if (height <= 390) {
+        const longest = Object.values(require('./src/data/catalog.js').ALL_CARDS).sort((a,b)=>b.text.length-a.text.length)[0];
+        const panel = await inside(`(() => {
+          const measure = () => {
+            const pane=d.querySelector('.mat-console'), img=pane.querySelector('.mat-sidebar-card');
+            const rect=img.getBoundingClientRect(), log=pane.querySelector('summary'), box=log.getBoundingClientRect();
+            return {overflow:pane.scrollHeight-pane.clientHeight, horizontal:pane.scrollWidth-pane.clientWidth,
+              height:rect.height, fit:w.getComputedStyle(img).objectFit,
+              accessible:log.contains(d.elementFromPoint(box.left+box.width/2,box.top+box.height/2))};
+          };
+          d.querySelector('.mat-hand-slot .mat-face').click();
+          const hand=measure();
+          // Medir también el texto más largo sin depender de la mano aleatoria.
+          d.querySelector('.mat-detail h3').textContent=${JSON.stringify(longest.name)};
+          d.querySelector('.mat-effect').textContent=${JSON.stringify(longest.text)};
+          const long=measure();
+          d.querySelector('[data-type=resonant]').click();
+          return [hand,long,measure()];
+        })()`);
+        assert(panel.every(p=>p.overflow<=1 && p.horizontal<=1 && p.height>=59 && p.fit==='contain' && p.accessible),
+          `Panel sin desplazamiento en ${width}×${height}: ${JSON.stringify(panel)}`);
+      }
     }
     await viewport(844, 390, true);
     const frames = await inside(`(async () => {
