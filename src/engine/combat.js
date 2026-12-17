@@ -9,8 +9,8 @@
     const cardTemplate = ctx.cardTemplate || Catalog?.cardTemplate;
     const ethari = ctx.ethari || {};
     const alive = ctx.alive || (p => p.team.filter(r => !r.dead));
-    const atkNow = ctx.atkNow || (r => Math.max(0, r.template.atk + (r.atkTurn || 0) + (r.atkCombat || 0) + (r.kryssaraAtk || 0)));
-    const defNow = ctx.defNow || (r => Math.max(0, r.template.def + (r.defTurn || 0) + (r.defCombat || 0)));
+    const atkNow = ctx.atkNow || (r => Math.max(0, r.template.atk + (r.atkTurn || 0) + (r.atkCombat || 0) + (r.atkUntilCombatEnds || 0) + (r.kryssaraAtk || 0)));
+    const defNow = ctx.defNow || (r => Math.max(0, r.template.def + (r.defTurn || 0) + (r.defCombat || 0) + (r.defUntilCombatEnds || 0)));
     const availableEther = ctx.availableEther || (p => p.reserve.length);
     const combatRef = ctx.combatRef || (resonant => ({ side: S().players.findIndex(p => p.team.includes(resonant)), id: resonant.template.id }));
     const addCombatFX = ctx.addCombatFX || (() => {});
@@ -534,6 +534,10 @@
           for (const resonant of player.team || []) {
             resonant.atkCombat = 0;
             resonant.defCombat = 0;
+            if (!cancelled) {
+              resonant.atkUntilCombatEnds = 0;
+              resonant.defUntilCombatEnds = 0;
+            }
           }
         }
         match.response = null;

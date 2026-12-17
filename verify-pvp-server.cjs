@@ -41,6 +41,44 @@ function makePvpDuel(manager) {
   return { room, player, rival, caster, opponent };
 }
 
+function verifyQuickInitiative() {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const manager = createPvpRoomManager();
+  try {
+    const {room, player, rival, caster, opponent}=makePvpDuel(manager);
+    caster.reserve.push(...caster.deck.splice(0,4));
+    caster.hand=[{uid:'barrier',cardId:'barrera-convergencia'},{uid:'phase-defense',cardId:'defensa-desfasada'}];
+    room.state.phase='inicio';
+    player.action('PLAY_CARD',{uid:'barrier'});
+    assert.equal(caster.hand.length,2,'La fase de Inicio está reservada al Ether.');
+    room.state.phase='preparacion';
+    opponent.hand=[{uid:'rival-barrier',cardId:'barrera-convergencia'}];
+    rival.action('PLAY_CARD',{uid:'rival-barrier'});
+    assert.equal(rival.messages.at(-1).code,'NOT_YOUR_TURN');
+    player.action('PLAY_CARD',{uid:'barrier'});
+    assert.equal(caster.team[0].defUntilCombatEnds,3);
+    assert.equal(caster.reserve.length,1);
+    assert.equal(caster.discard.at(-1).uid,'barrier');
+
+    player.action('PLAY_CARD',{uid:'phase-defense'});
+    assert.equal(caster.reserve.length,1,'Un Protocolo sin objetivo no cobra Ether');
+    opponent.team[0].desfase=true;
+    player.action('PLAY_CARD',{uid:'phase-defense'});
+    player.action('CHOOSE_TARGET',{side:1,resonantId:opponent.team[0].template.id});
+    assert.equal(opponent.team[0].defUntilCombatEnds,-2);
+    assert.equal(caster.discard.at(-1).uid,'phase-defense');
+    assert.equal(room.state.response,null);
+    player.action('NEXT_PHASE');
+    player.action('NEXT_PHASE');
+    assert.equal(room.state.turnNumber,2);
+    assert.equal(caster.team[0].defUntilCombatEnds,3);
+    assert.equal(opponent.team[0].defUntilCombatEnds,-2);
+  } finally {
+    manager.dispose();
+    mock.timers.reset();
+  }
+}
+
 function verifySabotage() {
   mock.timers.enable({ apis: ['setTimeout'] });
   const manager = createPvpRoomManager();
@@ -775,6 +813,7 @@ async function runEdgeTwoTabE2E() {
 }
 
 async function main() {
+  verifyQuickInitiative();
   verifySabotage();
   verifyPvpEquipment();
   await verifyPvpResponsePriority();

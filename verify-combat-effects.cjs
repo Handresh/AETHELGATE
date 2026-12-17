@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const createCombat = require('./src/engine/combat.js');
+const createEthari = require('./src/factions/ethari.js');
 
 let prompt;
 const trace = [];
@@ -163,8 +164,35 @@ function checkFrostExpiry(){
   assert.equal(combat.clearEndTurnFrost(), 1, 'Un guardado anterior conserva la caducidad anterior');
 }
 
+async function checkQuickCombatDuration() {
+  const attacker = makeResonant('attacker');
+  const defender = makeResonant('defender');
+  const state = {screen:'game',turnNumber:2,players:[{team:[attacker]},{team:[defender]}]};
+  const ethari = createEthari({state:()=>state});
+  const log = [];
+  const combat = createCombat({state,ethari,addLog:message=>log.push(message)});
+  attacker.atkUntilCombatEnds = -1;
+  defender.defUntilCombatEnds = -1;
+  state.turnNumber++;
+  ethari.resetTurn();
+  assert.equal(attacker.atkUntilCombatEnds,-1);
+  assert.equal(defender.defUntilCombatEnds,-1);
+
+  state.response = {cancelled:true};
+  await combat.resolveCombat(attacker,defender);
+  assert.equal(attacker.atkUntilCombatEnds,-1);
+  assert.equal(defender.defUntilCombatEnds,-1);
+
+  state.response = {cancelled:false};
+  await combat.resolveCombat(attacker,defender);
+  assert(log.includes('Combate: ATK 2 y DEF 2; no hay daño.'));
+  assert.equal(attacker.atkUntilCombatEnds,0);
+  assert.equal(defender.defUntilCombatEnds,0);
+}
+
 (async () => {
   checkFrostExpiry();
+  await checkQuickCombatDuration();
   await checkVisorGuanteletesOrder();
   await checkRedirectClearsFormerDefender();
   await checkDrkonicBattleArtifacts();

@@ -125,8 +125,8 @@ function buildTestHarness({ p0DeckId = 'humanos', p1DeckId = 'humanos', p0Res = 
     reportCancelledProtocol: () => {}
   });
 
-  const atkNow = r => Math.max(0, r.template.atk + r.atkTurn + r.atkCombat + r.artifacts.reduce((n, a) => n + artifactInfo(a).atk, 0) + ethari.atk(r));
-  const defNow = r => Math.max(0, r.template.def + r.defTurn + r.defCombat + r.artifacts.reduce((n, a) => n + artifactInfo(a).def, 0) + ethari.def(r));
+  const atkNow = r => Math.max(0, r.template.atk + r.atkTurn + r.atkCombat + (r.atkUntilCombatEnds || 0) + r.artifacts.reduce((n, a) => n + artifactInfo(a).atk, 0) + ethari.atk(r));
+  const defNow = r => Math.max(0, r.template.def + r.defTurn + r.defCombat + (r.defUntilCombatEnds || 0) + r.artifacts.reduce((n, a) => n + artifactInfo(a).def, 0) + ethari.def(r));
   const effectiveCost = (p, proto, r = null, plan = {}) => (
     proto.faction === 'Ethari' && proto.kind === 'protocol'
       ? ethari.cost(p, proto, r, plan)

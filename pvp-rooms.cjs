@@ -184,7 +184,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
     const aeg = opp && alive(opp).some(x => x.desfase)
       ? (r.artifacts || []).filter(a => a.cardId === 'egida-vaelica').length
       : 0;
-    return Math.max(0, r.template.def + (r.defTurn || 0) + (r.defCombat || 0) + leg + aeg);
+    return Math.max(0, r.template.def + (r.defTurn || 0) + (r.defCombat || 0) + (r.defUntilCombatEnds || 0) + leg + aeg);
   }
 
   function tax(r) {
@@ -492,6 +492,7 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
       target.burnCounters = 0;
       target.frostCounters = 0;
       target.frostExpiresOn = [];
+      target.defUntilCombatEnds = 0;
       for (const a of target.artifacts) owner.discard.push({ uid: a.uid, cardId: a.cardId });
       target.artifacts = [];
       if (target.channel) {
@@ -664,7 +665,8 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
 
     room.state.response = null;
 
-    if (resp.cancelled || room.state.battleCancelledTurn === room.state.turnNumber || attacker.dead || defender.dead) {
+    const cancelled = resp.cancelled || room.state.battleCancelledTurn === room.state.turnNumber || attacker.dead || defender.dead;
+    if (cancelled) {
       addLog(room, 'El ataque fue cancelado.', 'important');
     } else {
       defender.defendedCount = (defender.defendedCount || 0) + 1;
@@ -712,7 +714,12 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
     }
 
     for (const pl of room.state.players) {
-      for (const r of pl.team) { r.atkCombat = 0; r.defCombat = 0; r.provocation = false; }
+      for (const r of pl.team) {
+        r.atkCombat = 0;
+        r.defCombat = 0;
+        r.provocation = false;
+        if (!cancelled) r.defUntilCombatEnds = 0;
+      }
     }
     if (room.state.battleCancelledTurn === room.state.turnNumber && room.state.phase === 'batalla') {
       room.state.phase = 'recuperacion';
@@ -956,17 +963,29 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
         }
 
         const attackResponse = room.state.response?.type === 'attack' ? room.state.response : null;
-        const freeChannels = alive(p).filter(r => !r.channel && (!attackResponse || !r.silenced));
+        const convergenceBarrier = tpl.id === 'barrera-convergencia';
+        const phasedDefense = tpl.id === 'defensa-desfasada';
+        const phasedTargets = phasedDefense
+          ? [1 - seatIndex, seatIndex].flatMap(side => alive(room.state.players[side])
+              .filter(r => r.desfase).map(r => ({ side, resonantId: r.template.id })))
+          : [];
+        if (phasedDefense && !phasedTargets.length) {
+          emitError(room.seats[seatIndex]?.ws, 'INVALID_TARGET', 'Defensa Desfasada necesita un Resonante con Desfase.');
+          return;
+        }
+        const freeChannels = alive(p).filter(r => !r.channel && !r.silenced && !(r.freezeLockedUntil >= room.state.turnNumber));
         if (!freeChannels.length) {
           emitError(room.seats[seatIndex]?.ws, 'NO_CHANNEL', 'Necesitas un Resonante con Canal disponible.');
           return;
         }
-        const channeler = freeChannels[0];
-        const cost = effectiveCost(room, p, tpl, channeler);
-        if (availableEther(p) < cost) {
+        const defender = attackResponse?.defender?.resonant;
+        const affordableChannels = freeChannels.filter(r => availableEther(p) >= effectiveCost(room, p, tpl, r));
+        const channeler = convergenceBarrier && affordableChannels.includes(defender) ? defender : affordableChannels[0];
+        if (!channeler) {
           emitError(room.seats[seatIndex]?.ws, 'NO_ETHER', 'No tienes suficiente Ether para este Protocolo.');
           return;
         }
+        const cost = effectiveCost(room, p, tpl, channeler);
         const channelProtocol = () => {
           payAction(room, p, channeler, Math.max(0, cost - tax(channeler)));
           p.hand.splice(cardIdx, 1);
@@ -982,22 +1001,24 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
             addLog(room, `${p.name} añade ${tpl.name} a la cadena.`, 'important');
             broadcastRoom(room);
           };
-          if (tpl.id === 'sello-desfase') {
+          if (tpl.id === 'sello-desfase' || phasedDefense) {
             room.pendingPrompt = {
               id: nextUid(),
               seatIndex,
               kind: 'target',
               title: `Objetivo para ${tpl.name}`,
               cancelable: false,
-              publicOptions: alive(opp).map(r => ({ side: 1 - seatIndex, resonantId: r.template.id })),
+              publicOptions: phasedDefense ? phasedTargets : alive(opp).map(r => ({ side: 1 - seatIndex, resonantId: r.template.id })),
               onChoice(target) {
-                declareResponse(() => applyDesfase(room, target, true));
+                declareResponse(() => {
+                  if (phasedDefense) target.defUntilCombatEnds = (target.defUntilCombatEnds || 0) - 2;
+                  else applyDesfase(room, target, true);
+                });
               }
             };
             broadcastRoom(room);
             return;
           }
-          const defender = attackResponse.defender.resonant;
           declareResponse(() => {
             if (tpl.id === 'cobertura') {
               defender.defCombat += defender.artifacts.length ? 2 : 1;
@@ -1005,6 +1026,8 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
             } else if (tpl.id === 'escudo-ultima') {
               attackResponse.preventRemaining = 4;
               addLog(room, `${tpl.name}: previene hasta 4 puntos de daño.`);
+            } else if (convergenceBarrier) {
+              channeler.defUntilCombatEnds = (channeler.defUntilCombatEnds || 0) + 3;
             }
           });
           return;
@@ -1018,6 +1041,26 @@ function createPvpRoomManager({ accountStore, onRoomEvent } = {}) {
             p.discard.push(card);
           }
         };
+
+        if (convergenceBarrier) channeler.defUntilCombatEnds = (channeler.defUntilCombatEnds || 0) + 3;
+        if (phasedDefense) {
+          room.pendingPrompt = {
+            id: nextUid(),
+            seatIndex,
+            kind: 'target',
+            title: `Objetivo para ${tpl.name}`,
+            cancelable: false,
+            publicOptions: phasedTargets,
+            onChoice(target) {
+              target.defUntilCombatEnds = (target.defUntilCombatEnds || 0) - 2;
+              addLog(room, `${p.name} resuelve ${tpl.name} sobre ${target.template.name}.`, 'good');
+              finishProtocol();
+              broadcastRoom(room);
+            }
+          };
+          broadcastRoom(room);
+          return;
+        }
 
         if (tpl.id === 'sabotaje') {
           const eligible = new Map();

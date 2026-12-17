@@ -71,8 +71,7 @@
     function channels(p,t){
       const available=alive(p).filter(canChannel);
       if(t.id!=='barrera-convergencia')return available;
-      const defender=combatRole(p,'defender');
-      return available.filter(r=>r===defender);
+      return available.filter(r=>cost(p,t,r)<=p.reserve.length);
     }
     function cost(p,t,r,plan={}){
       if(!r){const rs=channels(p,t);return rs.length?Math.min(...rs.map(x=>cost(p,t,x,plan))):t.cost;}
@@ -97,7 +96,10 @@
     }
     function exhaustionTargets(p){
       if(S().response?.type==='attack')return phasedOpponentInCombat(p,'defender','attacker');
-      return [...alive(p),...alive(enemy(p))].filter(r=>r.desfase);
+      return phasedTargets(p);
+    }
+    function phasedTargets(p){
+      return [...alive(enemy(p)),...alive(p)].filter(r=>r.desfase);
     }
     function legal(p,t,card){
       if(S().effectSequence||S().cardSequence)return false;
@@ -109,7 +111,7 @@
       if(t.id==='desfase-realidad')return Boolean(combatRole(p,'defender'));
       if(t.id==='desfase-temporal-protocolo')return alive(p).some(r=>r.int<r.template.maxInt);
       if(t.id==='barrera-convergencia')return channels(p,t).length>0;
-      if(t.id==='defensa-desfasada')return phasedOpponentInCombat(p,'attacker','defender').length>0;
+      if(t.id==='defensa-desfasada')return phasedTargets(p).length>0;
       if(t.id==='agotamiento-desfase')return exhaustionTargets(p).length>0;
       if(t.id==='absorcion-ether')return p.discard.length>0&&p.exhausted.length>0;
       if(t.id==='bateria-ether')return p.reserve.length>0&&p.hand.some(c=>c.uid!==card.uid);
@@ -141,10 +143,7 @@
         }
       }
       if(t.id==='agotamiento-desfase')plan.targets=[await target(p,'Agotamiento: elige un Resonante con Desfase',exhaustionTargets(p))];
-      if(t.id==='defensa-desfasada'){
-        const targets=phasedOpponentInCombat(p,'attacker','defender');
-        if(targets.length)plan.targets=[await target(p,'Defensa Desfasada: elige un Resonante con Desfase en combate',targets)];
-      }
+      if(t.id==='defensa-desfasada')plan.targets=[await target(p,'Defensa Desfasada: elige un Resonante con Desfase',phasedTargets(p))];
       if(t.id==='desfase-temporal-protocolo'){
         const damaged=alive(p).filter(x=>x.int<x.template.maxInt);
         if(p.isAI)damaged.sort((a,b)=>(b.template.maxInt-b.int)-(a.template.maxInt-a.int));
@@ -271,7 +270,7 @@
         const plan=await prepare(p,t,card);
         if(S()!==match||!canChannel(r))return;
         if(t.id==='eleccion-arcana'&&!p.hand.includes(plan.extra))return;
-        if(t.id==='defensa-desfasada'&&!phasedOpponentInCombat(p,'attacker','defender').includes(plan.targets[0]))return;
+        if(t.id==='defensa-desfasada'&&!phasedTargets(p).includes(plan.targets[0]))return;
         if(t.id==='desfase-temporal-protocolo'&&(!alive(p).includes(plan.targets[0])||plan.targets[0].int>=plan.targets[0].template.maxInt))return;
         if(t.id==='agotamiento-desfase'&&!exhaustionTargets(p).includes(plan.targets[0]))return;
         const paid=await ctx.payThenPlay(p,cost(p,t,r,plan),async()=>{
@@ -348,11 +347,10 @@
         }
       }
       if(t.id==='agotamiento-desfase')plan.targets.forEach(x=>x.atkTurn-=2);
-      if(t.id==='barrera-convergencia')r.defCombat+=3;
-      if(t.id==='defensa-desfasada'&&phasedOpponentInCombat(p,'attacker','defender').includes(plan.targets[0])){
+      if(t.id==='barrera-convergencia')r.defUntilCombatEnds=(r.defUntilCombatEnds||0)+3;
+      if(t.id==='defensa-desfasada'){
         const victim=plan.targets[0];
-        const penalties=S().response.phasedDefense??=new Map();
-        penalties.set(victim,(penalties.get(victim)??0)-2);
+        victim.defUntilCombatEnds=(victim.defUntilCombatEnds||0)-2;
       }
       if(t.id==='contrafase'&&S().response?.type==='counter')chain.cancelLink(S().response,'contrafase');
       if(t.id==='desfase-realidad'){

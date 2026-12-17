@@ -1,7 +1,7 @@
 'use strict';
 // Cambia también el archivo principal para que las instalaciones anteriores
 // detecten esta entrega, además de las diferencias en el manifiesto importado.
-const WORKER_RELEASE = 'carta-ampliada-2026-12-16';
+const WORKER_RELEASE = 'protocolos-rapidos-2026-12-17';
 importScripts('./precache-manifest.js');
 const PREFIX = 'aethelgate-offline-';
 const CACHE = PREFIX + self.AETHELGATE_VERSION;

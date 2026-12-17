@@ -488,6 +488,8 @@ async function testUxInBrowser() {
       ['carambano-de-hielo', [1, 2, 0], false, 'preparacion'],
       ['carambano-de-hielo', [1, 2, 0], false, 'batalla'],
       ['carambano-de-hielo', [1, 2, 0], false],
+      ['tormenta-de-escarcha', [1, 3, 1], false, 'preparacion'],
+      ['tormenta-de-escarcha', [1, 3, 1], false, 'recuperacion'],
       ['tormenta-de-escarcha', [1, 3, 1], false],
       ['congelacion-permanente', [3, 2, 0], true]
     ];
@@ -504,7 +506,6 @@ async function testUxInBrowser() {
       if (locked || ownPhase) {
         await evaluate('document.querySelector("[data-action=play][data-id=test-frost-protocol]").click(); true');
       } else {
-        if(cardId==='tormenta-de-escarcha')assert.equal(await evaluate('Boolean(document.querySelector("[data-action=play][data-id=test-frost-protocol]"))'), false);
         const quickBattle = structuredClone(battle);
         configure(...quickBattle.players);
         await loadSavedMatch(quickBattle);
@@ -527,6 +528,33 @@ async function testUxInBrowser() {
       if (!locked && !ownPhase) assert(result.response.links.some(link => link.cardId === cardId));
       else assert.equal(result.response, null);
       assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
+    }
+
+    const quickInitiative = [
+      {cardId:'suelo-de-escarcha', phase:'preparacion', side:1, stat:'atkUntilCombatEnds', delta:-1},
+      {cardId:'barrera-convergencia', phase:'batalla', side:0, stat:'defUntilCombatEnds', delta:3},
+      {cardId:'defensa-desfasada', phase:'recuperacion', side:1, stat:'defUntilCombatEnds', delta:-2}
+    ];
+    for (const {cardId,phase,side,stat,delta} of quickInitiative) {
+      await setupArtifact('manto-de-proteccion',phase,(p, opponent)=>{
+        p.hand=[{uid:'quick-initiative',cardId}];
+        p.reserve=Array.from({length:4},(_,i)=>({uid:'quick-ether-'+i,cardId:'dron'}));
+        p.team.forEach(r=>{r.channel=null;});
+        opponent.team[0].desfase=cardId==='defensa-desfasada';
+        opponent.team[0].desfaseExpires=5;
+      });
+      await evaluate('document.querySelector("[data-type=hand][data-id=quick-initiative]").click();true');
+      const play='document.querySelector("[data-action=play][data-id=quick-initiative]")';
+      assert(await evaluate(`Boolean(${play})`),`${cardId} se puede jugar en ${phase} sin ataque pendiente`);
+      await evaluate(`${play}.click();true`);
+      await waitFor(`Boolean(${channel})`,'Canalizador para '+cardId);
+      await evaluate(`${channel}.click();true`);
+      if(side===1){
+        await waitFor(`Boolean(${channel}) && document.querySelector(".mat-target-prompt").textContent.includes("elige")`,'Objetivo para '+cardId);
+        await evaluate(`${channel}.click();true`);
+      }
+      await waitFor(`${saved}.players[0].discard.some(c=>c.uid==='quick-initiative')`,'Resolución sin respuesta para '+cardId);
+      assert.equal(await evaluate(`${saved}.players[${side}].team[0].${stat}`),delta);
     }
 
 

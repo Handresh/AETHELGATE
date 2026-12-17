@@ -366,11 +366,11 @@ function createHeadlessMatch({ firstIndex = 0, difficulty = 'hard', seed = 1, te
 
   const atkNow = r => Math.max(
     0,
-    r.template.atk + r.atkTurn + r.atkCombat + r.artifacts.reduce((n, a) => n + artifactInfo(a).atk, 0) + ethari.atk(r) - combat.frostCount(r)
+    r.template.atk + r.atkTurn + r.atkCombat + (r.atkUntilCombatEnds || 0) + r.artifacts.reduce((n, a) => n + artifactInfo(a).atk, 0) + ethari.atk(r) - combat.frostCount(r)
   );
   const defNow = r => Math.max(
     0,
-    r.template.def + r.defTurn + r.defCombat + (match.response?.phasedDefense?.get(r) ?? 0) + r.artifacts.reduce((n, a) => n + artifactInfo(a).def, 0) + ethari.def(r)
+    r.template.def + r.defTurn + r.defCombat + (r.defUntilCombatEnds || 0) + (match.response?.phasedDefense?.get(r) ?? 0) + r.artifacts.reduce((n, a) => n + artifactInfo(a).def, 0) + ethari.def(r)
   );
   const effectiveCost = (p, proto, r = null, plan = {}) => (
     proto.faction === 'Ethari' && proto.kind === 'protocol'

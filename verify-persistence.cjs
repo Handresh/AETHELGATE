@@ -40,8 +40,10 @@ function makeSampleState() {
         defendedCount: 1,
         atkTurn: 1,
         atkCombat: 0,
+        atkUntilCombatEnds: -1,
         defTurn: 2,
         defCombat: 1,
+        defUntilCombatEnds: 3,
         abilityUsed: true,
         damageThisTurn: 3,
         doubleAttack: false,
@@ -186,6 +188,8 @@ function testSaveAndRestore() {
   assert.equal(aethyr.frostCounters, 1);
   assert.deepEqual(aethyr.frostExpiresOn, [9]);
   assert.equal(aethyr.channel.cardId, 'barrera-convergencia');
+  assert.equal(aethyr.atkUntilCombatEnds, -1);
+  assert.equal(aethyr.defUntilCombatEnds, 3);
   assert.equal(s.players[0].team[2].dead, true);
 
   const darek = s.players[1].team[0];
