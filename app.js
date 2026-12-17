@@ -1055,17 +1055,19 @@
     else endTurn(state.players[state.activeIndex]);
   }
 
-  function canChannelIceIcicle(p,r,t) {
+  function canAffordProtocol(p,r,t) {
     return ethari.canChannel(r)&&availableEther(p)>=effectiveCost(p,t,r);
   }
   function legalCard(p,card){
     const t=cardTemplate(card.cardId);
     if(state.cardSequence||state.effectSequence||!t)return false;
-    if(isPvpMatch()&&state.response?.type==='attack')return hasPvpResponsePriority()&&hasChannel(p)&&NetProtocol.canPlayPvpAttackResponse(state.response,p,t.id);
+    if(isPvpMatch()&&state.response?.type==='attack')return hasPvpResponsePriority()&&hasChannel(p)
+      &&NetProtocol.canPlayPvpAttackResponse(state.response,p,t.id)
+      &&(t.faction!=='Ethari'||ethari.legal(p,t,card));
     if(state.response?.type==='ability'){
       const pending=state.response;
       return t.id==='congelar-la-mente'&&pending.owner!==p&&!pending.cancelled
-        &&isFrozen(pending.origin)&&alive(p).some(r=>ethari.canChannel(r)&&availableEther(p)>=effectiveCost(p,t,r));
+        &&isFrozen(pending.origin)&&alive(p).some(r=>canAffordProtocol(p,r,t));
     }
     if(state.response?.type==='protocol')return t.id==='interferencia'&&hasChannel(p)&&state.response.opponent===p&&state.response.targetedArtifactAlly&&!state.response.cancelled;
     if(state.response?.type==='counter')return t.id==='contrafase'&&hasChannel(p)&&ethari.legal(p,t,card);
@@ -1079,15 +1081,14 @@
     if(t.id==='reparacion') return hasChannel(p)&&state.phase==='final'&&state.activeIndex!==state.players.indexOf(p)&&alive(p).some(r=>r.damageThisTurn>0&&r.int<r.template.maxInt);
     if(t.id==='cobertura'||t.id==='escudo-ultima')return hasChannel(p)&&Boolean(state.response&&state.response.type==='attack'&&state.response.defender.owner===p);
     if(t.id==='respuesta-instintiva')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!state.response.defender.resonant.dead&&state.response.defender.resonant.template.faction==='Drkónic');
-    if(t.id==='carambano-de-hielo'){
+    if(['carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha'].includes(t.id)){
       if(state.phase==='inicio')return false;
       const canPlayNow=state.response
         ?state.response.type==='attack'&&!state.response.cancelled
         :p===localPlayer()&&humanTurnNow();
       const opponent=state.players[1-state.players.indexOf(p)];
-      return canPlayNow&&alive(p).some(r=>canChannelIceIcicle(p,r,t))&&alive(opponent).length>0;
+      return canPlayNow&&alive(p).some(r=>canAffordProtocol(p,r,t))&&alive(opponent).length>0;
     }
-    if(['suelo-de-escarcha','tormenta-de-escarcha'].includes(t.id))return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&alive(state.players[1-state.players.indexOf(p)]).length);
     if(t.id==='barrera-de-escarcha')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.attacker?.owner!==p);
     return false;
   }
@@ -1241,7 +1242,8 @@
       },true); return;
     }
     const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(r=>
-      ['carambano-de-hielo','congelar-la-mente'].includes(t.id)?canChannelIceIcicle(p,r,t):ethari.canChannel(r));
+      ['carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha','congelar-la-mente'].includes(t.id)
+        ?canAffordProtocol(p,r,t):ethari.canChannel(r));
     if(!channels.length){addLog('No hay un canalizador disponible para ese Protocolo.');render();return;}
     const resolve=channeler=>{
       if(!channeler||!ethari.canChannel(channeler))return;
@@ -1427,7 +1429,7 @@
       const applyFrostFloor=target=>{
         if(!target||target.dead)return;
         const penalty=isFrozen(target)?2:1;
-        target.atkCombat-=penalty;
+        target.atkUntilCombatEnds=(target.atkUntilCombatEnds||0)-penalty;
         addLog(`${target.template.name} obtiene −${penalty} ATK hasta el final del combate${penalty===2?' (Congelado)':''}.`,'good');
       };
       if(p.isAI){
@@ -1510,7 +1512,7 @@
     const enemy=combatOpponent?.template?combatOpponent:(response?.attacker?.resonant===r?response.defender?.resonant:
       response?.defender?.resonant===r?response.attacker?.resonant:null);
     const combatBonus=enemy?drkonicCombatAtk(r,enemy):0;
-    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+(r.kryssaraAtk||0)+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r)+adamantiteBonus(r)+combatBonus);
+    return Math.max(0,r.template.atk+r.atkTurn+r.atkCombat+(r.atkUntilCombatEnds||0)+(r.kryssaraAtk||0)+permAtk+r.artifacts.reduce((n,a)=>n+artifactInfo(a).atk,0)+ethari.atk(r)-frostCount(r)+adamantiteBonus(r)+combatBonus);
   }
   function adamantiteBonus(r){
     return r.int<=4?r.artifacts.filter(a=>a.cardId==='hombreras-de-adamantita').length:0;
@@ -1524,7 +1526,7 @@
   function defNow(r){
     const owner=ownerOf(r),permDef=hasActivePermanent(owner,'cicatrices-de-guerra')?(r.cicatricesDef||0):0;
     const phasedDef=typeof state.response?.phasedDefense?.get==='function'?(state.response.phasedDefense.get(r)??0):0;
-    return Math.max(0,r.template.def+r.defTurn+r.defCombat+permDef+phasedDef+r.artifacts.reduce((n,a)=>n+artifactInfo(a).def,0)+ethari.def(r)+adamantiteBonus(r));
+    return Math.max(0,r.template.def+r.defTurn+r.defCombat+(r.defUntilCombatEnds||0)+permDef+phasedDef+r.artifacts.reduce((n,a)=>n+artifactInfo(a).def,0)+ethari.def(r)+adamantiteBonus(r));
   }
   function resonantSlotSelector(side,id){
     return `.mat-field-card:has(> .mat-face[data-type="resonant"][data-side="${side}"][data-id="${CSS.escape(id)}"])`;
@@ -2149,6 +2151,7 @@
   }
   function defeat(r,owner){
     if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.frostExpiresOn=[];r.freezeLockedUntil=0;r.kryssaraAtk=0;
+    r.atkUntilCombatEnds=0;r.defUntilCombatEnds=0;
     addCombatFX('defeat',{target:combatRef(r)},1400);
     playAudio('defeat');
     for(const a of r.artifacts)owner.discard.push({uid:a.uid,cardId:a.cardId});r.artifacts=[];

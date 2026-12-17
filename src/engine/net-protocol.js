@@ -236,7 +236,7 @@
 
   function canPlayPvpAttackResponse(response, player, cardId) {
     if (!response || response.cancelled) return false;
-    return cardId === 'sello-desfase' ||
+    return ['sello-desfase', 'barrera-convergencia', 'defensa-desfasada'].includes(cardId) ||
       (response.defender?.owner === player && (cardId === 'cobertura' || cardId === 'escudo-ultima'));
   }
 
@@ -365,7 +365,10 @@
         }
         return { ok: true };
       }
-      if (tpl.speed !== 'Rápido') {
+      if (['barrera-convergencia', 'defensa-desfasada'].includes(tpl.id)) {
+        if (!isActorTurn) return fail('NOT_YOUR_TURN', 'Espera a tener la prioridad para canalizar este Protocolo.');
+        if (state.phase === 'inicio') return fail('INVALID_PHASE', 'No puedes canalizar Protocolos en Inicio.');
+      } else if (tpl.speed !== 'Rápido') {
         if (!isActorTurn) return fail('NOT_YOUR_TURN', 'Solo puedes jugar esa carta en tu turno.');
         if (state.phase !== 'preparacion' && state.phase !== 'recuperacion') {
           return fail('INVALID_PHASE', 'Solo puedes jugar esta carta en Preparación o Recuperación.');
