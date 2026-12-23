@@ -135,37 +135,37 @@
     return errors;
   }
 
+  function normalizeDeckConfig(deck, saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return null;
+    if (saved.counts) {
+      for (const id of [...deck.artifacts, ...deck.protocols]) {
+        if (cardTemplate(id).defaultCopies === 0 && !Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
+      }
+      if (deck.id === 'drkonic') {
+        for (const id of ['congelacion-permanente', 'tormenta-de-escarcha', 'carambano-de-hielo']) {
+          if (!Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
+        }
+      }
+    }
+    if (!('banners' in saved)) {
+      saved.banners = deck.id === 'ethari' && !saved.temporalBannerAdded
+        ? [ETHARI_BANNER.id]
+        : saved.banner ? [saved.banner] : [];
+      saved.temporalBannerAdded = true;
+      delete saved.banner;
+    }
+    if (deck.id === 'ethari' && !saved.aethyrAdded && Array.isArray(saved.resonants)) {
+      if (saved.resonants.length === 4 && !saved.resonants.includes('aethyr')) saved.resonants.push('aethyr');
+      saved.aethyrAdded = true;
+    }
+    if (!isValidSideDeck(deck, saved.sideDeck)) saved.sideDeck = defaultSideDeck(deck, saved.counts);
+    return saved;
+  }
+
   function savedDeckConfig(deck, options = {}) {
     try {
-      const saved = JSON.parse(globalThis.localStorage?.getItem(deckStorageKey) || '{}')[deck.id];
-      if (saved) {
-        for (const id of deck.artifacts) {
-          if (saved.counts && cardTemplate(id).defaultCopies === 0 && !Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
-        }
-        for (const id of deck.protocols) {
-          if (saved.counts && cardTemplate(id).defaultCopies === 0 && !Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
-        }
-        if (saved.counts && deck.id === 'drkonic') {
-          for (const id of ['congelacion-permanente', 'tormenta-de-escarcha', 'carambano-de-hielo']) {
-            if (!Object.hasOwn(saved.counts, id)) saved.counts[id] = 0;
-          }
-        }
-        if (!('banners' in saved)) {
-          saved.banners = deck.id === 'ethari' && !saved.temporalBannerAdded
-            ? [ETHARI_BANNER.id]
-            : saved.banner ? [saved.banner] : [];
-          saved.temporalBannerAdded = true;
-          delete saved.banner;
-        }
-        if (deck.id === 'ethari' && !saved.aethyrAdded && Array.isArray(saved.resonants)) {
-          if (saved.resonants.length === 4 && !saved.resonants.includes('aethyr')) saved.resonants.push('aethyr');
-          saved.aethyrAdded = true;
-        }
-        if (!isValidSideDeck(deck, saved.sideDeck)) {
-          saved.sideDeck = defaultSideDeck(deck, saved.counts);
-        }
-        if (!deckErrors(deck, saved, options).length) return saved;
-      }
+      const saved = normalizeDeckConfig(deck, JSON.parse(globalThis.localStorage?.getItem(deckStorageKey) || '{}')[deck.id]);
+      if (saved && !deckErrors(deck, saved, options).length) return saved;
     } catch {}
     return defaultDeckConfig(deck);
   }
@@ -192,7 +192,7 @@
 
   const DeckRules = {
     SIDE_DECK_SIZE, MAX_SIDE_SWAPS,
-    defaultSideDeck, defaultDeckConfig, deckErrors, savedDeckConfig, deckQuantity, deckCardLimit,
+    defaultSideDeck, defaultDeckConfig, deckErrors, savedDeckConfig, normalizeDeckConfig, deckQuantity, deckCardLimit,
     canEquip, replacementChoices, equipChoices
   };
 

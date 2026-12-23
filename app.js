@@ -10,7 +10,7 @@
     bannerTemplate, resTemplate, cardTemplate, cardImage, artifactInfo, protocolInfo
   } = globalThis.Aethelgate.Catalog;
   const {
-    defaultDeckConfig, defaultSideDeck, deckErrors, savedDeckConfig, deckQuantity, deckCardLimit,
+    defaultDeckConfig, defaultSideDeck, deckErrors, savedDeckConfig, normalizeDeckConfig, deckQuantity, deckCardLimit,
     canEquip, replacementChoices, equipChoices
   } = globalThis.Aethelgate.DeckRules;
   const persistence = globalThis.Aethelgate.createPersistence();
@@ -78,7 +78,39 @@
         if(deck.localOnly && local?.[deck.id]) synced[deck.id] = local[deck.id];
       }
       localStorage.setItem(deckStorageKey,JSON.stringify(synced));
+      const library=readDeckLibrary(account.id);
+      for(const deck of DECKS){
+        const remote=account.deckProfiles?.[deck.id];
+        if(!Array.isArray(remote)||!remote.length)continue;
+        const collection=library[deck.id] ||= {active:'',items:[]};
+        for(const entry of remote){
+          const index=collection.items.findIndex(item=>item.id===entry.id);
+          if(index===-1)collection.items.push(entry);
+          else if((collection.items[index].updatedAt||0)<=entry.updatedAt)collection.items[index]=entry;
+        }
+      }
+      writeDeckLibrary(library,account.id);
     }catch{}
+  }
+  function deckLibraryKey(owner=currentAccount()?.id){
+    return 'aethelgate-deck-library-v1:'+(owner?'account:'+owner:'guest');
+  }
+  function readDeckLibrary(owner){
+    try{
+      const library=JSON.parse(localStorage.getItem(deckLibraryKey(owner))||'{}');
+      if(library&&typeof library==='object'&&!Array.isArray(library))return library;
+    }catch{}
+    return {};
+  }
+  function writeDeckLibrary(library,owner){
+    localStorage.setItem(deckLibraryKey(owner),JSON.stringify(library));
+  }
+  function deckCollection(deck){
+    return readDeckLibrary()[deck.id]||{active:'',items:[]};
+  }
+  function activeNamedDeck(deck){
+    const {active,items}=deckCollection(deck);
+    return items.find(item=>item.id===active);
   }
   function accountOwnedCount(kind,id){
     if(selectedDeck()?.localOnly)return Infinity;
@@ -93,7 +125,7 @@
     if(deck.localOnly)return true;
     if(!isAuthenticatedAccount())return true;
     const acc=currentAccount();
-    return Boolean(acc?.decks?.[deck.id]);
+    return Boolean(acc?.decks?.[deck.id]||activeNamedDeck(deck));
   }
   function accountCanBuildDeck(deck){
     if(!deck?.ready)return false;
@@ -132,6 +164,11 @@
     return ownedRes<5?{minResonants:3,maxResonants:5}:{minResonants:5,maxResonants:5};
   }
   function getSavedDeckConfig(deck){
+    const named=activeNamedDeck(deck);
+    if(named){
+      const config=normalizeDeckConfig(deck,named.config);
+      if(config)return config;
+    }
     return savedDeckConfig(deck,deckRuleOptions(deck));
   }
   // Letras de bloque con biseles y cortes inspirados en el logotipo del dorso.
@@ -168,8 +205,87 @@
   }
   function openDeckManager(deck){
     const acc=currentAccount();
-    const cfg=(isAuthenticatedAccount()&&deck.ready&&!deck.localOnly&&!acc?.decks?.[deck.id])?initialOwnedDraft(deck,acc):getSavedDeckConfig(deck);
-    state.deckId=deck.id;state.deckDraft=clone(cfg);state.deckEditing=false;state.deckInspect=cfg.resonants[0]??deck.resonants[0]??null;state.deckNotice='';state.deckView=deck.ready&&accountOwnsPlayableDeck(deck)?'deck':'collection';state.deckSideView='collection';state.deckSearch='';state.screen='deck-detail';render();
+    const cfg=(isAuthenticatedAccount()&&deck.ready&&!deck.localOnly&&!acc?.decks?.[deck.id]&&!activeNamedDeck(deck))?initialOwnedDraft(deck,acc):getSavedDeckConfig(deck);
+    state.deckId=deck.id;state.deckDraft=clone(cfg);state.deckEditing=false;state.deckInspect=cfg.resonants[0]??deck.resonants[0]??null;state.deckNotice='';state.deckView=deck.ready&&accountOwnsPlayableDeck(deck)?'deck':'collection';state.deckSideView='collection';state.deckSearch='';state.deckNaming=false;state.deckNameDraft='';state.screen='deck-detail';render();
+  }
+  function renderDeckLibrary(deck,editable){
+    const {active,items}=deckCollection(deck);
+    return `<div class="deck-library">
+      <label for="deck-profile">Mazo guardado</label>
+      <select id="deck-profile" ${state.deckEditing||state.deckNaming?'disabled':''}>
+        <option value="" ${!active?'selected':''}>Deck principal</option>
+        ${items.map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===active?'selected':''}>${escapeHtml(item.name)}</option>`).join('')}
+      </select>
+      <button class="btn" type="button" data-action="name-deck-copy" ${!editable||state.deckNaming?'disabled':''}>Guardar como…</button>
+      ${state.deckNaming?`<form id="deck-name-form">
+        <label for="deck-profile-name">Nombre del mazo</label>
+        <input id="deck-profile-name" name="deckName" value="${escapeHtml(state.deckNameDraft)}" required maxlength="60" autocomplete="off">
+        <button class="btn primary" type="submit">Guardar copia</button>
+        <button class="btn" type="button" data-action="cancel-deck-name">Cancelar</button>
+      </form>`:''}
+    </div>`;
+  }
+  function saveDeckDraft(copyName){
+    const deck=selectedDeck();
+    const draft=clone(state.deckDraft);
+    const config=normalizeDeckConfig(deck,{...draft,temporalBannerAdded:true,aethyrAdded:true});
+    const errors=deckErrors(deck,config,deckRuleOptions(deck));
+    if(errors.length){state.deckNotice=errors.join(' ');render();return;}
+
+    const owner=currentAccount()?.id;
+    let named=activeNamedDeck(deck);
+    try{
+      if(copyName!==undefined){
+        const name=copyName.trim();
+        const comparison=name.toLocaleLowerCase();
+        if(!name||name.length>60){
+          state.deckNotice='Introduce un nombre de hasta 60 caracteres.';render();return;
+        }
+        if(comparison==='deck principal'||deckCollection(deck).items.some(item=>item.name.toLocaleLowerCase()===comparison)){
+          state.deckNotice='Ya existe un deck de esta raza con ese nombre.';render();return;
+        }
+        const id=globalThis.crypto?.randomUUID?.()||('deck-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+        named={id,name};
+      }
+      if(named){
+        const library=readDeckLibrary(owner);
+        const collection=library[deck.id] ||= {active:'',items:[]};
+        const entry={...named,config,updatedAt:Date.now()};
+        const index=collection.items.findIndex(item=>item.id===entry.id);
+        if(index===-1)collection.items.push(entry);
+        else collection.items[index]=entry;
+        collection.active=entry.id;
+        writeDeckLibrary(library,owner);
+      }else{
+        let stored;
+        try{stored=JSON.parse(localStorage.getItem(deckStorageKey)||'{}');}catch{stored={};}
+        if(!stored||typeof stored!=='object'||Array.isArray(stored))stored={};
+        stored[deck.id]=config;
+        localStorage.setItem(deckStorageKey,JSON.stringify(stored));
+      }
+    }catch{
+      state.deckNotice='No se pudo guardar el deck en este dispositivo.';render();return;
+    }
+    state.deckDraft=config;state.deckEditing=false;state.deckNaming=false;
+    state.deckNameDraft='';state.deckView='deck';
+    const remote=isAuthenticatedAccount()&&!deck.localOnly&&(!named||Boolean(currentAccount()?.deckProfiles));
+    state.deckNotice=remote?'Guardando deck en tu cuenta…':'Deck guardado en este dispositivo.';
+    render();
+    if(!remote)return;
+
+    const payload=named?{...config,profile:{id:named.id,name:named.name}}:config;
+    const notify=message=>{
+      if(currentAccount()?.id===owner&&state.screen==='deck-detail'&&state.deckId===deck.id
+        &&!state.deckEditing&&!state.deckNaming&&activeNamedDeck(deck)?.id===named?.id){
+        state.deckNotice=message;render();
+      }
+    };
+    accountClient.saveDeck(deck.id,payload).then(account=>{
+      if(account?.id!==owner)return;
+      syncAccountDecksToStorage(account);
+      const synced=!named||account.deckProfiles?.[deck.id]?.some(entry=>entry.id===named.id);
+      notify(synced?'Deck guardado en tu cuenta.':'Deck guardado en este dispositivo. El servidor necesita una actualización para sincronizar mazos con nombre.');
+    }).catch(err=>notify('Deck guardado en este dispositivo. '+(err?.message||'No se pudo sincronizar con la cuenta.')));
   }
   function renderDeckDetail(){
     const id=state.deckInspect,c=cardTemplate(id)||resTemplate(id)||bannerTemplate(id);
@@ -263,12 +379,13 @@
                   <button class="btn deck-icon-btn ${!collection?'primary':''}" data-action="deck-view" data-view="deck" aria-pressed="${!collection}" title="Tu deck" aria-label="Tu deck">${deckIcon('cards')}</button>
                   <button class="btn deck-icon-btn ${collection?'primary':''}" data-action="deck-view" data-view="collection" aria-pressed="${collection}" title="Colección" aria-label="Colección">${deckIcon('layers')}</button>
                 </div>
-                <button class="btn deck-icon-btn" data-action="edit-deck" ${state.deckEditing||!editableDeck?'disabled':''} title="Realizar cambios" aria-label="Realizar cambios">${deckIcon('change')}</button>
-                <button class="btn deck-icon-btn" data-action="save-deck" ${!state.deckEditing?'disabled':''} title="Guardar cambios" aria-label="Guardar cambios">${deckIcon('save')}</button>
+                <button class="btn deck-icon-btn" data-action="edit-deck" ${state.deckEditing||state.deckNaming||!editableDeck?'disabled':''} title="Realizar cambios" aria-label="Realizar cambios">${deckIcon('change')}</button>
+                <button class="btn deck-icon-btn" data-action="save-deck" ${!state.deckEditing||state.deckNaming?'disabled':''} title="Guardar cambios" aria-label="Guardar cambios">${deckIcon('save')}</button>
                 ${state.deckEditing?`<button class="btn deck-icon-btn" data-action="cancel-deck-edit" title="Descartar cambios" aria-label="Descartar cambios">${deckIcon('cancel')}</button>`:''}
-                <button class="btn primary deck-play" data-action="play-deck" ${state.deckEditing||errors.length||!deck.ready?'disabled':''} title="Jugar">${deckIcon('play')}Jugar</button>
+                <button class="btn primary deck-play" data-action="play-deck" ${state.deckEditing||state.deckNaming||errors.length||!deck.ready?'disabled':''} title="Jugar">${deckIcon('play')}Jugar</button>
               </div>`:''}
             </div>
+            ${deck.ready?renderDeckLibrary(deck,editableDeck):''}
             <p role="status" class="deck-manager-status">${escapeHtml(state.deckNotice||(!deck.ready?'Deck en construcción. Selecciona una carta para ampliarla.':!editableDeck?'Aún no posees un deck ni suficientes cartas de esta facción. Compra sobres o cartas en la Tienda.':!ownDeck&&!state.deckEditing?'Ya tienes cartas suficientes para armar un deck. Pulsa Editar y Guardar cambios para activarlo.':state.deckEditing?'Retira cartas del deck y añade sus reemplazos desde la colección de la derecha. Guarda los cambios antes de jugar.':collection?'Todas las cartas de esta raza. Selecciona una para verla ampliada.':'Deck listo para jugar.'))}</p>
             ${state.deckEditing&&errors.length?`<p class="small-note deck-validation">${errors.map(escapeHtml).join('<br>')}</p>`:''}
           </header>
@@ -3540,6 +3657,7 @@
     });
   }
   $app.addEventListener('input',e=>{
+    if(e.target.id==='deck-profile-name'){state.deckNameDraft=e.target.value;return;}
     if(e.target.id==='pvp-room-code'){
       const cleaned=String(e.target.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
       if(e.target.value!==cleaned)e.target.value=cleaned;
@@ -3558,6 +3676,11 @@
     e.target.closest('.deck-sidebar-editing').querySelector('.deck-sidebar-content').scrollTop=0;
   });
   $app.addEventListener('submit',async e=>{
+    if(e.target.id==='deck-name-form'&&state.screen==='deck-detail'&&state.deckNaming){
+      e.preventDefault();
+      saveDeckDraft(String(new FormData(e.target).get('deckName')||''));
+      return;
+    }
     const form=e.target.closest('#auth-form');
     if(!form||!accountClient||authState.busy)return;
     e.preventDefault();
@@ -3596,6 +3719,18 @@
     }
   });
   $app.addEventListener('change',e=>{
+    if(e.target.id==='deck-profile'&&state.screen==='deck-detail'&&!state.deckEditing&&!state.deckNaming){
+      const deck=selectedDeck(),library=readDeckLibrary();
+      const collection=library[deck.id] ||= {active:'',items:[]};
+      const id=e.target.value;
+      if(id&&!collection.items.some(entry=>entry.id===id))return;
+      collection.active=id;
+      try{writeDeckLibrary(library);}
+      catch{state.deckNotice='No se pudo cambiar de deck.';render();return;}
+      openDeckManager(deck);
+      $app.querySelector('#deck-profile')?.focus({preventScroll:true});
+      return;
+    }
     if(state.screen!=='setup')return;
     if(e.target.id==='ai-deck'&&rivalDecks.some(deck=>deck.id===e.target.value))state.aiDeckId=e.target.value;
     if(e.target.id==='ai-difficulty'&&Object.hasOwn(AI_DIFFICULTIES,e.target.value))state.aiDifficulty=e.target.value;
@@ -3929,6 +4064,11 @@
       persistence.clear();render();
     }
     else if(act==='back-deck-list'){if(state.deckEditing&&!window.confirm('¿Descartar los cambios sin guardar?'))return;state.screen='decks';state.deckEditing=false;render();}
+    else if(act==='name-deck-copy'&&state.screen==='deck-detail'){
+      state.deckNaming=true;state.deckNameDraft='';state.deckNotice='';render();
+      $app.querySelector('#deck-profile-name')?.focus();
+    }
+    else if(act==='cancel-deck-name'&&state.screen==='deck-detail'){state.deckNaming=false;state.deckNotice='';render();}
     else if(act==='deck-side-view'&&state.screen==='deck-detail'&&state.deckEditing&&['collection','detail'].includes(b.dataset.view)){state.deckSideView=b.dataset.view;render();}
     else if(act==='deck-view'&&state.screen==='deck-detail'&&selectedDeck().ready&&['deck','collection'].includes(b.dataset.view)){state.deckView=b.dataset.view;render();}
     else if(act==='edit-deck'&&state.screen==='deck-detail'&&selectedDeck().ready){state.deckEditing=true;state.deckView='deck';state.deckSideView='collection';state.deckSearch='';state.deckNotice='';render();}
@@ -3984,21 +4124,7 @@
       else if([...deck.artifacts,...deck.protocols].includes(id)){const c=cardTemplate(id);const maxCap=Math.min(c.unique?1:3,owned);cfg.counts[id]=Math.max(0,Math.min(maxCap,(cfg.counts[id]||0)+change));}
       state.deckNotice='';render();
     }
-    else if(act==='save-deck'&&state.screen==='deck-detail'&&state.deckEditing){
-      const deck=selectedDeck(),errors=deckErrors(deck,state.deckDraft,deckRuleOptions(deck));if(errors.length){state.deckNotice=errors.join(' ');render();return;}
-      try{let stored;try{stored=JSON.parse(localStorage.getItem(deckStorageKey)||'{}');}catch{stored={};}if(!stored||typeof stored!=='object'||Array.isArray(stored))stored={};stored[state.deckId]=clone(state.deckDraft);localStorage.setItem(deckStorageKey,JSON.stringify(stored));state.deckEditing=false;state.deckNotice=isAuthenticatedAccount()&&!deck.localOnly?'Guardando deck en tu cuenta...':'Cambios guardados en este dispositivo.';}catch{state.deckNotice='No se pudieron guardar los cambios en este dispositivo. Puedes volver a intentarlo.';}
-      if(isAuthenticatedAccount()&&!deck.localOnly&&!state.deckEditing){
-        const deckId=state.deckId,draft=clone(state.deckDraft);
-        accountClient.saveDeck(deckId,draft).then(acc=>{
-          syncAccountDecksToStorage(acc);
-          if(state.screen==='deck-detail'&&state.deckId===deckId){state.deckNotice='Deck guardado en tu cuenta.';render();}
-          else renderAccountBar();
-        }).catch(err=>{
-          if(state.screen==='deck-detail'&&state.deckId===deckId){state.deckNotice=err?.message||'Guardado local; error al sincronizar con la cuenta.';render();}
-        });
-      }
-      render();
-    }
+    else if(act==='save-deck'&&state.screen==='deck-detail'&&state.deckEditing&&!state.deckNaming){saveDeckDraft();}
     else if(act==='play-deck'&&state.screen==='deck-detail'&&selectedDeck().ready&&accountOwnsPlayableDeck(selectedDeck())&&!state.deckEditing&&!deckErrors(selectedDeck(),state.deckDraft,deckRuleOptions(selectedDeck())).length){state.selected=[];state.selectedBanner=null;state.screen='setup';render();}
     else if(act==='back-to-decks'&&state.screen==='setup'){
       state.selected=[];openDeckManager(selectedDeck());
@@ -4586,8 +4712,9 @@
     }else if(act==='account-delete-confirm'){
       try{
         clearPackTimers();
+        const libraryKey=deckLibraryKey();
         await accountClient.deleteAccount();
-        try{localStorage.removeItem(deckStorageKey);}catch{}
+        try{localStorage.removeItem(deckStorageKey);localStorage.removeItem(libraryKey);}catch{}
         persistence.clear();
         authState.packResult=null;authState.packPhase='idle';authState.packFlipped=[];authState.deleteConfirm=false;authState.error='';
         closePacksModal();

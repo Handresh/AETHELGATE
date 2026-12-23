@@ -118,6 +118,7 @@ function createAccountStore(options = {}) {
       },
       packs: (user.packs || []).map(p => ({ ...p })),
       decks: JSON.parse(JSON.stringify(user.decks || {})),
+      deckProfiles: JSON.parse(JSON.stringify(user.deckProfiles || {})),
       ledger: (user.ledger || []).slice(-30).map(e => ({ ...e }))
     };
   }
@@ -443,7 +444,7 @@ function createAccountStore(options = {}) {
       cleanCounts[id] = Number(deckConfig.counts?.[id]) || 0;
     }
 
-    user.decks[deckId] = {
+    const config = {
       counts: cleanCounts,
       resonants: [...deckConfig.resonants],
       banners: [...deckConfig.banners],
@@ -451,6 +452,25 @@ function createAccountStore(options = {}) {
       temporalBannerAdded: true,
       aethyrAdded: true
     };
+    if (Object.hasOwn(deckConfig, 'profile')) {
+      const { id, name } = deckConfig.profile || {};
+      if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id) ||
+        typeof name !== 'string' || !name.trim() || name.trim().length > 60) {
+        throw new StoreError(400, 'INVALID_DECK_NAME', 'Introduce un nombre de deck de hasta 60 caracteres.');
+      }
+      const profiles = (user.deckProfiles ||= {});
+      const entries = (profiles[deckId] ||= []);
+      const cleanName = name.trim();
+      if (entries.some(entry => entry.id !== id && entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+        throw new StoreError(409, 'DUPLICATE_DECK_NAME', 'Ya existe un deck de esta raza con ese nombre.');
+      }
+      const entry = { id, name: cleanName, config, updatedAt: Date.now() };
+      const index = entries.findIndex(saved => saved.id === id);
+      if (index === -1) entries.push(entry);
+      else entries[index] = entry;
+    } else {
+      user.decks[deckId] = config;
+    }
     persist();
     return sanitizeUser(user);
   }

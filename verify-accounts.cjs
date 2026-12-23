@@ -37,6 +37,19 @@ async function testAccountStoreUnit() {
     const totalStarterCards = Object.values(afterStarter.inventory.cards).reduce((a, b) => a + b, 0);
     assert.equal(totalStarterCards, 50, 'Deck básico debe contener exactamente 50 cartas');
     assert.throws(() => store.chooseStarterFaction(loginRes.token, 'ethari'), { code: 'STARTER_ALREADY_CHOSEN' });
+    const principal = afterStarter.decks.humanos;
+    const rush = { id: 'rush-deck', name: 'Ofensiva' };
+    const defense = { id: 'defense-deck', name: 'Defensa' };
+    store.saveDeck(loginRes.token, 'humanos', { ...principal, profile: rush });
+    store.saveDeck(loginRes.token, 'humanos', { ...principal, resonants: [...principal.resonants].reverse(), profile: defense });
+    assert.throws(() => store.saveDeck(loginRes.token, 'humanos', {
+      ...principal, profile: { id: 'another-deck', name: 'ofensiva' }
+    }), { code: 'DUPLICATE_DECK_NAME' });
+    const updated = store.saveDeck(loginRes.token, 'humanos', { ...principal, banners: [], profile: rush });
+    assert.deepEqual(updated.decks.humanos, principal);
+    assert.equal(updated.deckProfiles.humanos.length, 2);
+    assert.deepEqual(updated.deckProfiles.humanos[0].config.banners, []);
+    assert.deepEqual(updated.deckProfiles.humanos[1].config.resonants, [...principal.resonants].reverse());
 
     // 3. Apertura de los 5 sobres de bienvenida
     for (let i = 0; i < WELCOME_PACK_COUNT; i++) {
@@ -51,6 +64,7 @@ async function testAccountStoreUnit() {
     const reloaded = store.getSessionAccount(loginRes.token);
     assert.equal(reloaded.wallet.etherum, 500);
     assert.equal(reloaded.packs.length, 0);
+    assert.deepEqual(reloaded.deckProfiles.humanos.map(entry => entry.name), ['Ofensiva', 'Defensa']);
     const totalOwnedAfterPacks = Object.values(reloaded.inventory.cards).reduce((a, b) => a + b, 0) + reloaded.inventory.resonants.length;
     assert.equal(totalOwnedAfterPacks, 53 + WELCOME_PACK_COUNT * WELCOME_PACK_SIZE);
 
@@ -225,6 +239,16 @@ async function testAccountsInEdge() {
     assert.equal(accountSummary.ethariBadge, 'DISPONIBLE');
     assert.equal(accountSummary.humanosBadge, 'SIN DECK');
 
+    await evaluate(`(() => {
+      document.querySelector('[data-action="choose-deck"][data-id="ethari"]').click();
+      document.querySelector('[data-action="name-deck-copy"]').click();
+      document.querySelector('#deck-profile-name').value='Ethari de prueba';
+      document.querySelector('#deck-name-form').requestSubmit();
+      return true;
+    })()`);
+    await until('document.querySelector(".deck-manager-status")?.textContent.includes("guardado en tu cuenta")');
+    await evaluate('document.querySelector("[data-action=back-deck-list]").click();true');
+
     // Abrir 1 sobre de bienvenida con animación, cartas boca abajo, giro individual y "Dar vuelta todas"
     await evaluate('document.querySelector(\'[data-action="open-packs-modal"]\').click(); true');
     await until('Boolean(document.querySelector("[data-action=open-welcome-pack].pack-envelope"))');
@@ -260,6 +284,10 @@ async function testAccountsInEdge() {
     })()`);
     await until('Boolean(document.querySelector("[data-action=choose-deck]"))');
     assert(await evaluate('document.getElementById("account-bar").textContent.includes("500 Etherum") && document.getElementById("account-bar").textContent.includes("Sobres (4)")'), 'Tras limpiar localStorage, el login recupera Etherum, sobres e inventario');
+    await evaluate('document.querySelector("[data-action=choose-deck][data-id=ethari]").click();true');
+    assert(await evaluate('[...document.querySelector("#deck-profile").options].some(option=>option.textContent==="Ethari de prueba")'),
+      'El login recupera el mazo con nombre desde la cuenta');
+    await evaluate('document.querySelector("[data-action=back-deck-list]").click();true');
 
     // Probar Modo Invitado
     await evaluate('document.querySelector(\'[data-action="open-packs-modal"]\').click(); true');

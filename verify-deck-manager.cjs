@@ -94,9 +94,38 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
       document.querySelector('[data-action=deck-quantity][data-id=rhazak][data-change="-1"]').click();
       document.querySelector('[data-action=deck-quantity][data-id=vaechara][data-change="1"]').click();
       document.querySelector('[data-action=save-deck]').click();
+      const copy = name => {
+        document.querySelector('[data-action=name-deck-copy]').click();
+        document.querySelector('#deck-profile-name').value=name;
+        document.querySelector('#deck-name-form').requestSubmit();
+      };
+      document.querySelector('[data-action=edit-deck]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=ashira][data-change="-1"]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=rhazak][data-change="1"]').click();
+      copy('Furia de Rhazak');
+      document.querySelector('[data-action=edit-deck]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=rhazak][data-change="-1"]').click();
+      document.querySelector('[data-action=deck-quantity][data-id=ashira][data-change="1"]').click();
+      copy('Llamas de Ashira');
+      return true;
+    })()`);
+    await call('Page.reload');
+    await until('!!document.querySelector("[data-action=choose-deck]")');
+    await evaluate('document.querySelector("[data-action=choose-deck][data-id=drkonic]").click();true');
+    assert.deepEqual(await evaluate('[...document.querySelector("#deck-profile").options].map(option=>option.textContent)'), ['Deck principal','Furia de Rhazak','Llamas de Ashira']);
+    assert.equal(await evaluate('document.querySelector("#deck-profile").selectedOptions[0].textContent'),'Llamas de Ashira');
+    const selectProfile = name => evaluate('(() => {'+
+      'const select=document.querySelector("#deck-profile");'+
+      'select.value=[...select.options].find(option=>option.textContent==='+JSON.stringify(name)+').value;'+
+      'select.dispatchEvent(new Event("change",{bubbles:true}));return true;})()');
+    await selectProfile('Deck principal');
+    assert.equal(await evaluate('JSON.parse(localStorage.getItem("aethelgate-decks-v1")).drkonic.resonants.includes("ashira")'),true);
+    await selectProfile('Furia de Rhazak');
+    await evaluate(`(async()=>{
       document.querySelector('[data-action=play-deck]').click();
       if(document.querySelector('[data-action=choose-match-banner]'))throw Error('Los Drkónics juegan sin Estandarte');
-      for(const id of ['ashira','nyrak','vaechara']) document.querySelector('[data-action=toggle-team][data-id='+id+']').click();
+      if(document.querySelector('[data-action=toggle-team][data-id=ashira]'))throw Error('Se cargó otro mazo');
+      for(const id of ['rhazak','nyrak','vaechara']) document.querySelector('[data-action=toggle-team][data-id='+id+']').click();
       document.querySelector('[data-action=start-game]').click();
       const random=Math.random;
       Math.random=()=>0;
