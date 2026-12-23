@@ -1703,8 +1703,33 @@
     }
     render();
   }
+  function canUseVaechara(p,r){
+    return humanTurnNow()&&state.players[state.activeIndex]===p
+      &&['preparacion','batalla'].includes(state.phase)&&!state.response&&!resonantSelection
+      &&!r.dead&&!r.stunnedUntil&&!ethari.isFreezeLocked(r)&&!r.abilityUsed
+      &&availableEther(p)>=ethari.costAction(p,r,0)
+      &&state.players.some(player=>alive(player).some(resonant=>burnCount(resonant)>0));
+  }
+  async function activateVaechara(p,r){
+    if(!canUseVaechara(p,r)||!ethari.payAction(p,r,0)||!resolveBleeding(r))return;
+    const match=state;
+    r.abilityUsed=true;
+    if(!await showResonantAbility(p,r,{bleedingResolved:true})||state!==match||match.screen!=='game'||r.dead)return;
+    let absorbed=0;
+    for(const player of match.players){
+      for(const resonant of alive(player)){
+        absorbed+=burnCount(resonant);
+        resonant.burnCounters=0;
+      }
+    }
+    const bonus=2*absorbed;
+    r.atkTurn+=bonus;
+    addLog(`Vaechara absorbe ${absorbed} contador(es) de Quemadura y obtiene +${bonus} ATK hasta el final del turno.`,'good');
+    render();
+  }
   async function activateResonant(p,r){
     if(r.template.id==='kryssara')return activateKryssara(p,r);
+    if(r.template.id==='vaechara')return activateVaechara(p,r);
     if(r.template.faction==='Ethari')return ethari.ability(p,r);
     if(r.dead||state.screen!=='game'||state.phase!=='preparacion'||p!==state.players[state.activeIndex]||resonantSelection)return;
     if(r.template.id==='ashira'){
@@ -1803,6 +1828,7 @@
     }
     if(p!==state.players?.[0]||state.screen!=='game'||r.dead||resonantSelection)return false;
     if(r.template.id==='kryssara')return canUseKryssara(p,r);
+    if(r.template.id==='vaechara')return canUseVaechara(p,r);
     if(r.template.id==='ashira')return humanTurnNow()&&state.phase==='preparacion';
     if(r.template.id==='darek')return state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!r.abilityUsed&&availableEther(p)>=1;
     if(r.template.id==='nyra')return canResonantAttack(p,r)&&!r.abilityUsed&&r.artifacts.length>0&&availableEther(p)>=1;

@@ -19,6 +19,7 @@
   ];
 
   const DRKONIC_RESONANTS = [
+    {id:'vaechara',name:'Vaechara del Fuego Primordial',faction:'Drkónic',role:'Etheromante',affinity:'Fuego',atk:3,def:3,maxInt:10,text:'Una vez por turno, Vaechara puede absorber todos los contadores de Quemadura en juego para obtener +2 ATK por cada contador absorbido hasta el final del turno.'},
     {id:'kryssara',name:'Kryssara, Encantadora de Escarcha',faction:'Drkónic',role:'Etheromante',atk:2,def:4,maxInt:10,text:'Autoinflige 1 punto de daño: Una vez por turno puedes disipar todos los contadores de Escarcha en juego para que este Resonante obtenga +1 ATK por cada contador de Escarcha disipado por esta habilidad hasta el final del combate.'},
     {id:'ashira',name:'Ashira, Canalizadora Ígnea del Ether',faction:'Drkónic',role:'Etheromante',atk:3,def:3,maxInt:9,text:'Autoinflige 1 punto de daño: Escoge a un Resonante aliado. Ese Resonante obtiene +2 ATK hasta el final del turno.'},
     {id:'nyrak',name:'Nyrak, Bastión de la Escarcha',faction:'Drkónic',role:'Bastión',atk:2,def:5,maxInt:11,text:'Autoinflige 1 punto de daño: Una vez por turno, al final del cálculo de daño, cuando un Resonante aliado fuera a recibir daño por combate, puedes reducir ese daño en hasta 2 puntos.'},
@@ -128,6 +129,7 @@
     arnes:'assets/cards/artifacts/arnes.webp',dron:'assets/cards/artifacts/dron.webp',guanteletes:'assets/cards/artifacts/guanteletes.webp',karambit:'assets/cards/artifacts/karambit.webp',propulsor:'assets/cards/artifacts/propulsor.webp',rifle:'assets/cards/artifacts/rifle.webp',visor:'assets/cards/artifacts/visor.webp','escudo-cinetico':'assets/cards/artifacts/escudo-cinetico.webp',
     actualizacion:'assets/cards/protocols/actualizacion.webp',cobertura:'assets/cards/protocols/cobertura.webp',eleccion:'assets/cards/protocols/eleccion.webp',entrega:'assets/cards/protocols/entrega.webp','escudo-ultima':'assets/cards/protocols/escudo-ultima.webp',fuego:'assets/cards/protocols/fuego.webp',ofensiva:'assets/cards/protocols/ofensiva.webp',interferencia:'assets/cards/protocols/interferencia.webp',restauracion:'assets/cards/protocols/restauracion.webp',reparacion:'assets/cards/protocols/reparacion.webp',sabotaje:'assets/cards/protocols/sabotaje.webp',doctrina:'assets/cards/doctrina-asalto.webp'
   };
+  CARD_IMAGES.vaechara = 'assets/cards/drkonic/resonants/vaechara.webp';
   for (const artifact of ETHARI_ARTIFACTS) CARD_IMAGES[artifact.id] = `assets/cards/ethari/artifacts/${artifact.id}.webp`;
   for (const artifact of DRKONIC_ARTIFACTS) CARD_IMAGES[artifact.id] = `assets/cards/drkonic/artifacts/${artifact.id}.webp`;
   for (const protocol of ETHARI_PROTOCOLS) CARD_IMAGES[protocol.id] = `assets/cards/ethari/protocols/${protocol.id}.webp`;
