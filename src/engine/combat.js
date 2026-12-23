@@ -57,6 +57,13 @@
       addLog(`${r.template.name} recibe un contador de Quemadura (${r.burnCounters}/${MAX_BURN_COUNTERS}).`, 'important');
     }
 
+    function stunResonant(r, expiresOn, sourceName) {
+      if (r.dead) return;
+      r.stunnedUntil = Math.max(r.stunnedUntil || 0, expiresOn);
+      addCombatFX('stun', { target: combatRef(r) }, 450);
+      addLog(`${sourceName} aturde a ${r.template.name}.`, 'important');
+    }
+
     function frostExpiryTurns(r, currentTurn) {
       // Old saves preserve their original expiry when they lack per-counter data.
       return Array.from({ length: frostCount(r) }, (_, index) => {
@@ -440,6 +447,10 @@
         applyDamage(finalTarget, damage, owner, !impactPlayed);
         if (match.screen !== 'game') return null;
         if (!finalTarget.dead && !source.dead && !owner.team.includes(source)) {
+          if (source.overloadBurn) {
+            for (let i = 0; i < source.overloadBurn; i++) addBurnCounter(finalTarget);
+            source.overloadBurn = 0;
+          }
           for (const artifact of source.artifacts || []) {
             if (artifact.drkonicUsedTurn === match.turnNumber) continue;
             switch (artifact.cardId) {
@@ -452,9 +463,7 @@
                 addBurnCounter(finalTarget);
                 break;
               case 'gran-martillo-de-guerra':
-                finalTarget.stunnedUntil = match.turnNumber + 1;
-                addCombatFX('stun', { target: combatRef(finalTarget) }, 450);
-                addLog(`Gran Martillo de Guerra aturde a ${finalTarget.template.name}.`,'important');
+                stunResonant(finalTarget, match.turnNumber + 1, 'Gran Martillo de Guerra');
                 break;
               default: continue;
             }
@@ -537,6 +546,7 @@
             if (!cancelled) {
               resonant.atkUntilCombatEnds = 0;
               resonant.defUntilCombatEnds = 0;
+              resonant.overloadBurn = 0;
             }
           }
         }
@@ -609,7 +619,7 @@
 
     return {
       MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
-      addBurnCounter, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
+      addBurnCounter, stunResonant, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
       declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack,
       applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat, drkoniaSwordBonus
     };

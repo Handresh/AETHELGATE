@@ -690,7 +690,7 @@
   const ai = globalThis.Aethelgate.createAI({state:()=>state,BANNER,cardTemplate,artifactInfo,equipChoices,canEquip,alive,ownArtifactResonants,availableEther,atkNow,defNow,effectiveCost,canEnterBattle,ethari,placeEther,equip,playCard,activatePaidArtifact,payThenPlay,removeFromHand,moveToDiscard,finishProtocol,showResonantAbility,showArtifactAbility,restoreIntegrity,declareAttacker:(...args)=>combat.declareAttacker(...args),endTurn,addLog,render,setResponseResolver:fn=>{responseResolver=fn;}});
   const {
     MAX_BURN_COUNTERS, MAX_FROST_COUNTERS, burnCount, frostCount, isFrozen,
-    addBurnCounter, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
+    addBurnCounter, stunResonant, addFrostCounter, clearEndTurnFrost, dispelFrost, resolveEndTurnBurns,
     declareAttacker, resolveAttackTriggers, resolveAttackTarget, redirectAttack, drkoniaSwordBonus,
     applyNyrakPrevention, resolveCombat, offerRhazakCounterattack, previewCombat
   } = combat;
@@ -1058,6 +1058,10 @@
   function canAffordProtocol(p,r,t) {
     return ethari.canChannel(r)&&availableEther(p)>=effectiveCost(p,t,r);
   }
+  const proactiveDrkonicProtocols=new Set([
+    'carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha',
+    'encinerar-la-tierra','producir-terremoto','sobrecarga-de-ether'
+  ]);
   function legalCard(p,card){
     const t=cardTemplate(card.cardId);
     if(state.cardSequence||state.effectSequence||!t)return false;
@@ -1081,7 +1085,7 @@
     if(t.id==='reparacion') return hasChannel(p)&&state.phase==='final'&&state.activeIndex!==state.players.indexOf(p)&&alive(p).some(r=>r.damageThisTurn>0&&r.int<r.template.maxInt);
     if(t.id==='cobertura'||t.id==='escudo-ultima')return hasChannel(p)&&Boolean(state.response&&state.response.type==='attack'&&state.response.defender.owner===p);
     if(t.id==='respuesta-instintiva')return hasChannel(p)&&Boolean(state.response?.type==='attack'&&!state.response.cancelled&&state.response.defender.owner===p&&!state.response.defender.resonant.dead&&state.response.defender.resonant.template.faction==='Drkónic');
-    if(['carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha'].includes(t.id)){
+    if(proactiveDrkonicProtocols.has(t.id)){
       if(state.phase==='inicio')return false;
       const canPlayNow=state.response
         ?state.response.type==='attack'&&!state.response.cancelled
@@ -1242,7 +1246,7 @@
       },true); return;
     }
     const channels=t.faction==='Ethari'?ethari.channels(p,t):alive(p).filter(r=>
-      ['carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha','congelar-la-mente'].includes(t.id)
+      (proactiveDrkonicProtocols.has(t.id)||t.id==='congelar-la-mente')
         ?canAffordProtocol(p,r,t):ethari.canChannel(r));
     if(!channels.length){addLog('No hay un canalizador disponible para ese Protocolo.');render();return;}
     const resolve=channeler=>{
@@ -1250,11 +1254,47 @@
       if(t.faction==='Ethari')return ethari.play(p,card,channeler);
       return payThenPlay(p,options.free?0:effectiveCost(p,t,channeler),()=>{if(ethari.tax(channeler))channeler.desfasePaid=true;removeFromHand(p,card);channeler.channel={uid:card.uid,cardId:t.id};},()=>resolveProtocol(p,card),channeler);
     };
-    if(p.isAI)return resolve(channels.sort((a,b)=>(t.id==='herida-voluntaria'?(Number(b.int>1)-Number(a.int>1))||(b.int-a.int):0)||(effectiveCost(p,t,a)-effectiveCost(p,t,b)))[0]);
+    if(p.isAI)return resolve(channels.sort((a,b)=>(['herida-voluntaria','sobrecarga-de-ether'].includes(t.id)?(Number(b.int>1)-Number(a.int>1))||(b.int-a.int):0)||(effectiveCost(p,t,a)-effectiveCost(p,t,b)))[0]);
     chooseResonant('Elige un Resonante que canalice el Protocolo',channels,resolve,true);
   }
   function resolveProtocol(p,card){
     const t=cardTemplate(card.cardId);
+    if(t.id==='encinerar-la-tierra'||t.id==='producir-terremoto'){
+      const fire=t.id==='encinerar-la-tierra';
+      const opponent=state.players[1-state.players.indexOf(p)];
+      for(const target of alive(opponent)){
+        if(fire)addBurnCounter(target);
+        else stunResonant(target,state.turnNumber+1,t.name);
+      }
+      const affinity=fire?'Fuego':'Tierra';
+      const stat=fire?'atkTurn':'defTurn';
+      for(const owner of state.players){
+        for(const r of alive(owner)){
+          if(r.template.affinity!==affinity)continue;
+          r[stat]+=1;
+          addLog(`${t.name}: ${r.template.name} obtiene +1 ${fire?'ATK':'DEF'} hasta el final del turno.`,'good');
+        }
+      }
+      finishProtocol(p,card);
+      return;
+    }
+    if(t.id==='sobrecarga-de-ether'){
+      const channeler=alive(p).find(r=>r.channel?.uid===card.uid);
+      if(!channeler){finishProtocol(p,card);return;}
+      applyDamage(channeler,1,p);
+      if(channeler.dead){
+        if(state.screen==='game'){
+          chain.recordResponse(card.cardId,true);
+          render();
+        }
+        return;
+      }
+      channeler.atkUntilCombatEnds=(channeler.atkUntilCombatEnds||0)+2;
+      channeler.overloadBurn=(channeler.overloadBurn||0)+1;
+      addLog(`${channeler.template.name} obtiene +2 ATK hasta el final del combate por Sobrecarga de Ether.`,'good');
+      finishProtocol(p,card);
+      return;
+    }
     if(t.speed==='Permanente'){
       const channeler=p.team.find(r=>r.channel?.uid===card.uid);
       if(channeler&&!channeler.dead&&!channeler.silenced){
@@ -2151,7 +2191,7 @@
   }
   function defeat(r,owner){
     if(r.dead)return;r.dead=true;r.burnCounters=0;r.frostCounters=0;r.frostExpiresOn=[];r.freezeLockedUntil=0;r.kryssaraAtk=0;
-    r.atkUntilCombatEnds=0;r.defUntilCombatEnds=0;
+    r.atkUntilCombatEnds=0;r.defUntilCombatEnds=0;r.overloadBurn=0;
     addCombatFX('defeat',{target:combatRef(r)},1400);
     playAudio('defeat');
     for(const a of r.artifacts)owner.discard.push({uid:a.uid,cardId:a.cardId});r.artifacts=[];
