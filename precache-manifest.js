@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "4b816f84bf7ebfd5";
+self.AETHELGATE_VERSION = "f5a48babcb5afc4a";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -35,12 +35,15 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/protocols/congelacion-permanente.webp",
   "./assets/cards/drkonic/protocols/congelar-la-mente.webp",
   "./assets/cards/drkonic/protocols/embate-igneo.webp",
+  "./assets/cards/drkonic/protocols/encinerar-la-tierra.webp",
   "./assets/cards/drkonic/protocols/herida-voluntaria.webp",
   "./assets/cards/drkonic/protocols/intercepcion-oportuna.webp",
   "./assets/cards/drkonic/protocols/juramento-a-veyrath.webp",
   "./assets/cards/drkonic/protocols/levantamiento-de-marea.webp",
   "./assets/cards/drkonic/protocols/metal-escarchado.webp",
+  "./assets/cards/drkonic/protocols/producir-terremoto.webp",
   "./assets/cards/drkonic/protocols/respuesta-instintiva.webp",
+  "./assets/cards/drkonic/protocols/sobrecarga-de-ether.webp",
   "./assets/cards/drkonic/protocols/suelo-de-escarcha.webp",
   "./assets/cards/drkonic/protocols/tormenta-de-escarcha.webp",
   "./assets/cards/drkonic/resonants/ashira.webp",

@@ -12,6 +12,8 @@ Registro de decisiones del diseñador que complementan el Reglamento consolidado
 - Un Protocolo de Acción Rápida puede jugarse en cualquier momento de la partida; no requiere que otra acción esté pendiente.
 - El texto del efecto puede limitar el momento o la situación en que se puede jugar. Reparación de Campo, por ejemplo, está limitada a la Fase Final del oponente y a un Resonante que haya perdido Integridad durante ese turno.
 - Suelo de Escarcha, Barrera de Convergencia y Defensa Desfasada pueden jugarse antes del combate. Si el turno termina sin combate, sus modificadores se conservan hasta que termine el siguiente combate.
+- Producir Terremoto aplica Aturdimiento hasta el final del próximo turno.
+- La afinidad elemental se toma de lo que indique la carta del Resonante junto a su clase o profesión.
 
 ## Remoción
 

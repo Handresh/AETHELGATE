@@ -99,6 +99,9 @@
   ];
 
   const DRKONIC_PROTOCOLS = [
+    {id:'encinerar-la-tierra',name:'Encinerar la Tierra',faction:'Drkónic',cost:3,copies:3,defaultCopies:0,speed:'Rápido',text:'Aplica 1 contador de Quemadura a todos los Resonantes oponentes. Todos los Resonantes en juego con afinidad al Fuego obtienen +1 ATK hasta el final del turno.'},
+    {id:'producir-terremoto',name:'Producir Terremoto',faction:'Drkónic',cost:3,copies:3,defaultCopies:0,speed:'Rápido',text:'Aplica Aturdimiento a todos los Resonantes oponentes. Todos los Resonantes en juego con afinidad a la Tierra obtienen +1 DEF hasta el final del turno.'},
+    {id:'sobrecarga-de-ether',name:'Sobrecarga de Ether',faction:'Drkónic',cost:2,copies:3,defaultCopies:0,speed:'Rápido',text:'Autoinflige 1 punto de daño al Resonante canalizador. El canalizador obtiene +2 ATK hasta el final del combate. Si hace daño por batalla, aplica 1 contador de Quemadura al Resonante oponente que recibió el daño.'},
     {id:'congelar-la-mente',name:'Congelar la Mente',faction:'Drkónic',cost:1,copies:3,defaultCopies:0,speed:'Rápido',text:'Niega la activación de una habilidad de un Resonante Congelado.'},
     {id:'metal-escarchado',name:'Metal Escarchado',faction:'Drkónic',cost:1,copies:3,defaultCopies:0,speed:'Normal',text:'Selecciona un Artefacto en juego, luego disipa tantos contadores de Escarcha como coste tenga el Artefacto seleccionado y destrúyelo.'},
     {id:'congelacion-permanente',name:'Congelación Permanente',faction:'Drkónic',cost:3,copies:3,defaultCopies:1,speed:'Normal',text:'Aplica 3 contadores de Escarcha a un Resonante oponente. Ese Resonante no puede atacar, activar habilidades ni canalizar Protocolos hasta el final del próximo turno.'},

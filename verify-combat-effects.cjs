@@ -190,9 +190,30 @@ async function checkQuickCombatDuration() {
   assert.equal(defender.defUntilCombatEnds,0);
 }
 
+async function checkEtherOverloadBurn() {
+  for (const prevented of [false, true]) {
+    const attacker = {...makeResonant('attacker'), atkUntilCombatEnds:2, overloadBurn:1};
+    const defender = {...makeResonant('defender'), int:8};
+    const state = {
+      screen:'game', turnNumber:4, players:[{team:[attacker]},{team:[defender]}],
+      response:{preventRemaining:prevented?2:0}
+    };
+    const combat = createCombat({
+      state, ethari:{damage:async (_r,n)=>n,endCombat:()=>{}},
+      applyDamage:(target,amount)=>{target.int-=amount;}
+    });
+    await combat.resolveCombat(attacker,defender);
+    assert.equal(defender.int,prevented?8:6);
+    assert.equal(defender.burnCounters||0,prevented?0:1);
+    assert.equal(attacker.atkUntilCombatEnds,0);
+    assert.equal(attacker.overloadBurn,0);
+  }
+}
+
 (async () => {
   checkFrostExpiry();
   await checkQuickCombatDuration();
+  await checkEtherOverloadBurn();
   await checkVisorGuanteletesOrder();
   await checkRedirectClearsFormerDefender();
   await checkDrkonicBattleArtifacts();

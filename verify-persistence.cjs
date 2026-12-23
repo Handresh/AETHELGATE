@@ -41,6 +41,7 @@ function makeSampleState() {
         atkTurn: 1,
         atkCombat: 0,
         atkUntilCombatEnds: -1,
+        overloadBurn: 1,
         defTurn: 2,
         defCombat: 1,
         defUntilCombatEnds: 3,
@@ -189,6 +190,7 @@ function testSaveAndRestore() {
   assert.deepEqual(aethyr.frostExpiresOn, [9]);
   assert.equal(aethyr.channel.cardId, 'barrera-convergencia');
   assert.equal(aethyr.atkUntilCombatEnds, -1);
+  assert.equal(aethyr.overloadBurn, 1);
   assert.equal(aethyr.defUntilCombatEnds, 3);
   assert.equal(s.players[0].team[2].dead, true);
 

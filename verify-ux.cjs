@@ -558,6 +558,51 @@ async function testUxInBrowser() {
     }
 
 
+    for (const [cardId, affinity, stat, counters, expected, ether] of [
+      ['encinerar-la-tierra','Fuego','atkTurn','burnCounters',1,3],
+      ['producir-terremoto','Tierra','defTurn','stunnedUntil',5,3],
+      ['sobrecarga-de-ether',null,'atkUntilCombatEnds','overloadBurn',1,2],
+      ['sobrecarga-de-ether',null,'atkUntilCombatEnds','overloadBurn',0,2]
+    ]) {
+      const snapshot={...structuredClone(original),activeIndex:0,turn:4,turnNumber:4,phase:'preparacion',response:null};
+      const [player,opponent]=snapshot.players;
+      player.hand=[{uid:'new-drkonic-protocol',cardId}];
+      player.reserve=Array.from({length:3},(_,i)=>({uid:'new-ether-'+i,cardId:'dron'}));
+      player.team.forEach(r=>{r.channel=null;});
+      const matchingIds=[player.team[0].id,opponent.team[0].id];
+      for(const r of [...player.team,...opponent.team]){
+        r.atkTurn=0;
+        r.defTurn=0;
+      }
+      const lethal=cardId==='sobrecarga-de-ether'&&expected===0;
+      if(lethal)player.team[0].int=1;
+      await loadSavedMatch(snapshot);
+      if(affinity){
+        // Afinidades de prueba en ambos lados sin alterar el catálogo de producción.
+        for(const id of matchingIds){
+          await evaluate(`Aethelgate.Catalog.resTemplate(${JSON.stringify(id)}).affinity=${JSON.stringify(affinity)};true`);
+        }
+      }
+      await evaluate(`${resumeButton}.click();true`);
+      await evaluate('document.querySelector("[data-type=hand][data-id=new-drkonic-protocol]").click();true');
+      await evaluate('document.querySelector("[data-action=play][data-id=new-drkonic-protocol]").click();true');
+      await waitFor(`Boolean(${channel})`,'Canalizador para '+cardId);
+      await evaluate(`${channel}.click();true`);
+      await waitFor(`${saved}.players[0].discard.some(c=>c.uid==='new-drkonic-protocol')`,'Resolución de '+cardId);
+      const result=await evaluate(saved);
+      const [own,rival]=result.players;
+      assert.equal(own.discard.filter(c=>c.uid==='new-drkonic-protocol').length,1);
+      assert.equal(own.exhausted.filter(c=>c.uid.startsWith('new-ether-')).length,ether);
+      if(affinity){
+        assert(rival.team.every(r=>r[counters]===expected));
+        for(const r of [...own.team,...rival.team])assert.equal(r[stat],Number(matchingIds.includes(r.id)));
+      }else{
+        assert.equal(own.team[0].int,player.team[0].int-1);
+        assert.equal(own.team[0][stat],lethal?0:2);
+        assert.equal(own.team[0][counters],expected);
+      }
+    }
+
     const kryssaraCard = 'document.querySelector("[data-type=resonant][data-id=kryssara]")';
     const kryssaraAbility = 'document.querySelector("[data-action=ability][data-id=kryssara]")';
     for (const [phase, integrity] of [['preparacion', 10], ['batalla', 10], ['preparacion', 1]]) {
