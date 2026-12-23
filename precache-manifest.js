@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "a69a0d8032665ea5";
+self.AETHELGATE_VERSION = "4cdf7cc48268ff1c";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -42,6 +42,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/protocols/levantamiento-de-marea.webp",
   "./assets/cards/drkonic/protocols/metal-escarchado.webp",
   "./assets/cards/drkonic/protocols/producir-terremoto.webp",
+  "./assets/cards/drkonic/protocols/rayo-termico-de-ether.webp",
   "./assets/cards/drkonic/protocols/respuesta-instintiva.webp",
   "./assets/cards/drkonic/protocols/sobrecarga-de-ether.webp",
   "./assets/cards/drkonic/protocols/suelo-de-escarcha.webp",

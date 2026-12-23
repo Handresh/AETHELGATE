@@ -530,6 +530,39 @@ async function testUxInBrowser() {
       assert.equal(result.players[0].reserve.length, 4 - (cardId === 'carambano-de-hielo' ? 1 : cardId === 'tormenta-de-escarcha' ? 2 : 3));
     }
 
+    for(const responding of [false,true]){
+      const ray = { ...structuredClone(responding?battle:original), activeIndex:responding?1:0,
+        turn:4,turnNumber:4,phase:responding?'batalla':'preparacion',response:responding?structuredClone(battle.response):null };
+      const [caster,rival]=ray.players;
+      caster.hand=[{uid:'thermal-ray',cardId:'rayo-termico-de-ether'}];
+      caster.reserve=[{uid:'thermal-ether',cardId:'dron'}];
+      caster.team.forEach(r=>{r.channel=null;});
+      Object.assign(rival.team[0],{int:responding?1:5,burnCounters:0});
+      await loadSavedMatch(ray);
+      await evaluate(`${resumeButton}.click();true`);
+      if(!responding)await evaluate('document.querySelector("[data-type=hand][data-id=thermal-ray]").click();true');
+      const play=responding
+        ?'document.querySelector(".mat-response-card [data-id=thermal-ray]")'
+        :'document.querySelector("[data-action=play][data-id=thermal-ray]")';
+      await waitFor(`Boolean(${play})`,'Rayo disponible '+ray.phase);
+      await evaluate(`${play}.click();true`);
+      await waitFor(`Boolean(${channel})`,'Canalizador del Rayo');
+      await evaluate(`${channel}.click();true`);
+      await waitFor(`Boolean(${channel}) && document.querySelector(".mat-target-prompt").textContent.includes("oponente")`,
+        'Objetivo rival del Rayo');
+      await evaluate(`${channel}.click();true`);
+      await waitFor(`${saved}.players[0].discard.some(c=>c.uid==='thermal-ray')`,'Rayo enviado al Descarte');
+      const resolved=await evaluate(saved);
+      assert(resolved.players[0].exhausted.some(c=>c.uid==='thermal-ether'));
+      assert.equal(resolved.players[1].team[0].int,responding?0:4);
+      assert.equal(resolved.players[1].team[0].burnCounters,responding?0:1);
+      if(responding){
+        assert.equal(resolved.players[1].team[0].dead,true);
+        await waitFor(`${saved}.logs.some(entry=>JSON.stringify(entry).includes("El ataque se cancela"))`,
+          'El atacante derrotado por el Rayo ya no inflige daño de combate');
+      }
+    }
+
     const quickInitiative = [
       {cardId:'suelo-de-escarcha', phase:'preparacion', side:1, stat:'atkUntilCombatEnds', delta:-1},
       {cardId:'barrera-convergencia', phase:'batalla', side:0, stat:'defUntilCombatEnds', delta:3},

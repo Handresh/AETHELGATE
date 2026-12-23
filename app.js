@@ -1177,7 +1177,7 @@
   }
   const proactiveDrkonicProtocols=new Set([
     'carambano-de-hielo','tormenta-de-escarcha','suelo-de-escarcha',
-    'encinerar-la-tierra','producir-terremoto','sobrecarga-de-ether'
+    'encinerar-la-tierra','producir-terremoto','sobrecarga-de-ether','rayo-termico-de-ether'
   ]);
   function legalCard(p,card){
     const t=cardTemplate(card.cardId);
@@ -1536,16 +1536,29 @@
       },t.id);
       return;
     }
-    if(t.id==='embate-igneo'){
+    if(t.id==='embate-igneo'||t.id==='rayo-termico-de-ether'){
       const opponent=state.players[1-state.players.indexOf(p)],targets=alive(opponent);
       if(!targets.length){finishProtocol(p,card);return;}
-      if(p.isAI){
-        const chosen=targets.slice().sort((a,b)=>(burnCount(a)-burnCount(b))||(a.int-b.int))[0];
-        if(chosen)addBurnCounter(chosen);
+      const thermalRay=t.id==='rayo-termico-de-ether';
+      const apply=target=>{
+        if(target&&!target.dead){
+          if(thermalRay){
+            applyDamage(target,1,opponent);
+            const attack=state.response;
+            if(target.dead&&attack?.type==='attack'&&
+              (attack.attacker?.resonant===target||attack.defender?.resonant===target))attack.cancelled=true;
+          }
+          addBurnCounter(target);
+        }
         finishProtocol(p,card);
+      };
+      if(p.isAI){
+        const chosen=targets.slice().sort((a,b)=>
+          (thermalRay?Number(b.int===1)-Number(a.int===1):0)||(burnCount(a)-burnCount(b))||(a.int-b.int))[0];
+        apply(chosen);
         return;
       }
-      chooseResonant('Embate Ígneo: elige un Resonante oponente',targets,r=>{if(r)addBurnCounter(r);finishProtocol(p,card);});
+      chooseResonant(`${t.name}: elige un Resonante oponente`,targets,apply);
       return;
     }
     if(['carambano-de-hielo','tormenta-de-escarcha','congelacion-permanente'].includes(t.id)){
