@@ -576,8 +576,13 @@ async function testUxInBrowser() {
       }
       const lethal=cardId==='sobrecarga-de-ether'&&expected===0;
       if(lethal)player.team[0].int=1;
+      if(affinity==='Fuego'){
+        player.team[0].id='vaechara';
+        opponent.team[0].id='vaechara';
+        matchingIds.splice(0,matchingIds.length,'vaechara');
+      }
       await loadSavedMatch(snapshot);
-      if(affinity){
+      if(affinity==='Tierra'){
         // Afinidades de prueba en ambos lados sin alterar el catálogo de producción.
         for(const id of matchingIds){
           await evaluate(`Aethelgate.Catalog.resTemplate(${JSON.stringify(id)}).affinity=${JSON.stringify(affinity)};true`);
@@ -602,6 +607,39 @@ async function testUxInBrowser() {
         assert.equal(own.team[0][counters],expected);
       }
     }
+
+    const vaecharaCard = 'document.querySelector("[data-type=resonant][data-id=vaechara][data-side=\'0\']")';
+    const vaecharaAbility = 'document.querySelector("[data-action=ability][data-id=vaechara]")';
+    const vaechara = saved+'.players[0].team[0]';
+    for(const phase of ['inicio','preparacion','batalla']){
+      await setupArtifact('manto-de-proteccion',phase,(p, opponent)=>{
+        for(const r of [...p.team,...opponent.team])r.burnCounters=0;
+        Object.assign(p.team[0],{id:'vaechara',int:10,atkTurn:0,abilityUsed:false,burnCounters:1,artifacts:[]});
+        p.team[1].burnCounters=2;
+        opponent.team[0].burnCounters=3;
+      });
+      const available=await evaluate(`${vaecharaCard}.click();Boolean(${vaecharaAbility})`);
+      assert.equal(available,phase!=='inicio');
+      if(!available)continue;
+      await evaluate(`${vaecharaAbility}.click();true`);
+      await waitFor(`${vaechara}.atkTurn===12`,'Vaechara gana 2 ATK por cada uno de los seis contadores');
+      assert.equal(await evaluate(`${vaechara}.int`),10);
+      assert(await evaluate(`${saved}.players.every(p=>p.team.every(r=>!r.burnCounters))`));
+      assert(await evaluate(`${vaechara}.abilityUsed`));
+    }
+    const afterVaechara = await evaluate(saved);
+    afterVaechara.players[1].team[0].burnCounters=1;
+    await loadSavedMatch(afterVaechara);
+    await evaluate(`${resumeButton}.click();true`);
+    await evaluate(`${vaecharaCard}.click();true`);
+    assert.equal(await evaluate(`Boolean(${vaecharaAbility})`),false,'Vaechara ya usó su habilidad este turno');
+    afterVaechara.phase='final';
+    await loadSavedMatch(afterVaechara);
+    await evaluate(`${resumeButton}.click();true`);
+    await evaluate(`${vaecharaCard}.click();true`);
+    assert.equal(await evaluate(`Boolean(${vaecharaAbility})`),false);
+    await evaluate('document.querySelector("[data-action=next-phase]").click();true');
+    await waitFor(`${saved}.turnNumber>4 && ${vaechara}.atkTurn===0`,'El ATK de Vaechara termina con el turno');
 
     const kryssaraCard = 'document.querySelector("[data-type=resonant][data-id=kryssara]")';
     const kryssaraAbility = 'document.querySelector("[data-action=ability][data-id=kryssara]")';

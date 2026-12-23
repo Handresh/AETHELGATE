@@ -65,6 +65,11 @@ Desfase dura hasta el final del turno siguiente al de su aplicación (turno glob
 - Puede activar su habilidad una vez por turno propio en Preparación o Batalla, fuera de una ventana de respuesta.
 - Autoinflige 1 punto de daño como coste. Disipa todos los contadores de Escarcha de ambos lados del campo y gana +1 ATK por cada contador disipado hasta el final de su siguiente combate.
 
+## Vaechara del Fuego Primordial
+
+- Puede activar su habilidad una vez por turno propio en Preparación o Batalla, fuera de una ventana de respuesta.
+- Absorbe todos los contadores de Quemadura en juego y obtiene +2 ATK por cada contador hasta el final del turno.
+
 ## Metal Escarchado
 
 - Los contadores pueden disiparse de cualquier Resonante en juego y distribuirse entre varios.

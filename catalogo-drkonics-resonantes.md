@@ -8,6 +8,11 @@
 | Nyrak, Bastión de la Escarcha | Bastión | 2 | 5 | 11 |
 | Nuren, Tejedora de Mareas | Etheromante | 1 | 3 | 10 |
 | Rhazak, Furia Llameante | Berserker | 4 | 2 | 8 |
+| Vaechara del Fuego Primordial | Etheromante · Fuego | 3 | 3 | 10 |
+
+### Vaechara del Fuego Primordial
+
+Una vez por turno, absorbe todos los contadores de Quemadura en juego, incluidos los suyos. Obtiene +2 ATK por cada contador absorbido hasta el final del turno.
 
 ### Ashira, Canalizadora Ígnea del Ether — Etheromante
 

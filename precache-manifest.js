@@ -1,5 +1,5 @@
 // Generado por prepare-pwa.cjs.
-self.AETHELGATE_VERSION = "f5a48babcb5afc4a";
+self.AETHELGATE_VERSION = "90d94ce800a663c2";
 self.AETHELGATE_ASSETS = [
   "./",
   "./app.js",
@@ -51,6 +51,7 @@ self.AETHELGATE_ASSETS = [
   "./assets/cards/drkonic/resonants/nuren.webp",
   "./assets/cards/drkonic/resonants/nyrak.webp",
   "./assets/cards/drkonic/resonants/rhazak.webp",
+  "./assets/cards/drkonic/resonants/vaechara.webp",
   "./assets/cards/drkonic/resonants/vekar.webp",
   "./assets/cards/ethari/artifacts/archivo-legado.webp",
   "./assets/cards/ethari/artifacts/baculo-fase.webp",

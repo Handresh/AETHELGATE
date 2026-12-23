@@ -1,7 +1,7 @@
 'use strict';
 // Cambia también el archivo principal para que las instalaciones anteriores
 // detecten esta entrega, además de las diferencias en el manifiesto importado.
-const WORKER_RELEASE = 'tres-protocolos-drkonic';
+const WORKER_RELEASE = 'vaechara-fuego-primordial';
 importScripts('./precache-manifest.js');
 const PREFIX = 'aethelgate-offline-';
 const CACHE = PREFIX + self.AETHELGATE_VERSION;
