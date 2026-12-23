@@ -1910,6 +1910,29 @@ body.in-deck-manager #app { width: 100%; padding: 18px 22px 22px; }
 .deck-manager-sections .deck-quantity.is-readonly { min-width: 34px; height: 26px; padding: 0 8px; }
 .deck-manager-sections .deck-quantity.is-readonly .deck-copy-count { width: auto; font-size: 14px; }
 .deck-manager-sections .deck-card-selected { border-color: #8deaff; }
+.deck-library {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.deck-library select, .deck-library input {
+  min-width: 0;
+  max-width: min(47vw, 240px);
+  padding: 5px 7px;
+  border: 1px solid #476585;
+  border-radius: 6px;
+  background: #101e31;
+  color: #eaf6ff;
+  font: inherit;
+  color-scheme: dark;
+}
+.deck-library select { flex: 1; }
+.deck-library .btn { min-height: 28px; padding: 4px 7px; font-size: inherit; }
+.deck-library form { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.deck-library form input { flex: 1; }
 @media (max-width: 1300px) {
   .deck-manager-header .deck-manager-actions { gap: 6px; }
 }
