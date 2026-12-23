@@ -1,7 +1,7 @@
 'use strict';
 // Cambia también el archivo principal para que las instalaciones anteriores
 // detecten esta entrega, además de las diferencias en el manifiesto importado.
-const WORKER_RELEASE = 'mazos-guardados-por-raza';
+const WORKER_RELEASE = 'rayo-termico-de-ether';
 importScripts('./precache-manifest.js');
 const PREFIX = 'aethelgate-offline-';
 const CACHE = PREFIX + self.AETHELGATE_VERSION;
